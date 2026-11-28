@@ -50,6 +50,9 @@
       color: var(--ink);
       font: 13px/1.4 var(--ui);
       overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
     }
     ::selection { background: rgb(255 225 77 / .28); color: inherit; }
     :focus-visible { outline: 1px solid var(--gold); outline-offset: -1px; }
@@ -240,6 +243,7 @@
       min-width: 0;
       overflow: auto;
       padding-bottom: 40vh;
+      overscroll-behavior: contain;
       font: var(--fs)/var(--lh) var(--mono);
       font-variant-ligatures: none;
       container-type: inline-size;
@@ -261,7 +265,8 @@
       font-variant-numeric: tabular-nums;
       user-select: none;
     }
-    .code { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 24px; }
+    .code { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 24px; --hang: calc(var(--ind, 0) * 1ch + 2ch); padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); }
+    .code h1, .code .zone { text-indent: 0; }
     .line.cur { background: var(--line-cur); }
     .editor:focus .line.cur { box-shadow: inset 0 1px #2a3530, inset 0 -1px #2a3530; }
     .line.cur .gut { color: var(--gold); }
@@ -298,7 +303,7 @@
       color: var(--ink);
       text-wrap: balance;
     }
-    .aka b { color: var(--gold-hot); font-weight: 600; }
+    .aka b { color: var(--gold-hot); font-weight: 600; white-space: nowrap; }
 
     /* codelens + peek zone widget (no line numbers, like VS Code) */
     .lens {
@@ -425,6 +430,7 @@
     .term {
       flex: 1;
       overflow: auto;
+      overscroll-behavior: contain;
       padding: 2px 20px 12px;
       font: 13px/20px var(--mono);
       white-space: pre-wrap;
@@ -449,6 +455,8 @@
     .status .codicon { font-size: 14px; }
     .status .mode { background: var(--gold-hot); color: #1a1600; font: 800 11px var(--mono); letter-spacing: .04em; padding: 0 10px; }
     .status .push { margin-left: auto; }
+    .sb-join { display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 10px; color: #fff; text-decoration: none; font-weight: 600; background: rgb(255 255 255 / .12); }
+    .sb-join:hover { background: rgb(255 255 255 / .22); }
     .status .dot { background: #7dffad; }
 
     /* ---------- sashes: drag to resize panes ---------- */
@@ -494,7 +502,7 @@
       .gut { padding-right: 14px; }
       .wb {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: 35px 35px minmax(0, 1fr) 22px;
+        grid-template-rows: 35px 42px minmax(0, 1fr) 30px;
         grid-template-areas: "title" "mtabs" "main" "status";
       }
       .activity, .sash, .title-tools, .lights { display: none !important; }
@@ -502,6 +510,9 @@
       .titlebar { padding: 0 8px; }
       .command { max-width: none; }
       .mtabs { grid-area: mtabs; display: flex; }
+      .mtabs .tab { padding: 0 14px; }
+      .status { font-size: 12.5px; }
+      .sb-join { padding: 0 14px; }
       #paneL, #paneR, .panel { grid-area: main; display: none; border: 0; }
       #paneL .tabs, #paneR .tabs { display: none; }
       .wb[data-m="invite"] #paneL, .wb[data-m="cup"] #paneL { display: flex; }
@@ -733,7 +744,7 @@
       <span class="wide">Spaces: 4</span>
       <span class="wide">UTF-8</span>
       <span class="mid" id="sbLang">Java</span>
-      <span id="sbOnline" hidden><i class="dot"></i> <span></span></span>
+      <a class="sb-join" id="sbOnline" href="https://discord.gg/eUe8EKR2K" target="_blank" rel="noopener"><i class="dot"></i> <span>Join voice</span></a>
       <span class="wide"><i class="codicon codicon-bell"></i></span>
     </footer>
 
@@ -831,8 +842,12 @@
     const editors = $$(".editor");
     let active = $("#docInvite");
 
+    function setIndents(ed) {
+      $$(".line > .code", ed).forEach((c) => c.style.setProperty("--ind", c.textContent.match(/^ */)[0].length));
+    }
     function render(ed) {
       const lines = $$(".line", ed);
+      if (!ed.dataset.ind) { setIndents(ed); ed.dataset.ind = 1; }
       const cur = Math.min(+ed.dataset.cursor || 0, lines.length - 1);
       lines.forEach((ln, i) => {
         ln.classList.toggle("cur", i === cur);
@@ -1069,6 +1084,7 @@
             .replace(/(: )(-?\d+(?:\.\d+)?)/, '$1<span class="n">$2</span>')
         );
         json.innerHTML = pretty.map(lineEl).join("");
+        delete json.dataset.ind;
         render(json);
 
         $("#server-name").textContent = s.server;
@@ -1084,15 +1100,14 @@
           icon.src = s.iconUrl;
           $("#server").prepend(icon);
         }
-        if (s.inviteUrl) $("#join").href = s.inviteUrl;
+        if (s.inviteUrl) $("#join").href = $("#sbOnline").href = s.inviteUrl;
         if (s.channel) {
           $("#chanStr").textContent = JSON.stringify(s.channel);
           $("#zoneChan").textContent = `${s.server} · ${s.channel}`;
         }
         if (s.online != null) {
           const sb = $("#sbOnline");
-          sb.lastElementChild.textContent = `${s.online} in voice`;
-          sb.hidden = false;
+          sb.lastElementChild.textContent = `${s.online} in voice · Join`;
         }
         if (s.updatedAt) {
           const mins = Math.round((Date.now() - new Date(s.updatedAt)) / 60000);
@@ -1102,6 +1117,7 @@
         $("#server").hidden = false;
       } catch {
         json.innerHTML = lineEl('<span class="c">// status.json isn\'t here right now.</span>') + lineEl('<span class="c">// The invite link still works.</span>');
+        delete json.dataset.ind;
         render(json);
       }
     })();
