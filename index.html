@@ -1,0 +1,1110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hop in, Cup Mr.</title>
+  <meta name="description" content="You're invited to the voice chat on Discord.">
+  <meta name="theme-color" content="#0a0d0c">
+  <meta property="og:title" content="Hop in, Cup Mr.">
+  <meta property="og:description" content="You're invited to the voice chat on Discord.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@vscode/codicons@0.0.36/dist/codicon.css" rel="stylesheet">
+  <style>
+    /* The whole page is one VS Code window. Always dark: it's an editor at night.
+       Syntax colors are Portugal's: green types, red keywords, gold strings. */
+    :root {
+      color-scheme: dark;
+      --title: #0a0d0c;
+      --activity: #0c100e;
+      --sidebar: #0e1311;
+      --editor: #121715;
+      --line-cur: #1b221f;
+      --border: #222b27;
+      --ink: #e6e1d6;
+      --muted: #939c94;
+      --dim: #6a756e;
+      --green: #3fcf7c;
+      --red: #ff6a5c;
+      --gold: #ffe14d;
+      --gold-hot: #ffe900;
+      --status: #006600;
+      --blurple: #5865f2;
+      --blurple-dark: #4752c4;
+      --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+      --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --fs: 14px;
+      --lh: 22px;
+      --gut: 60px;
+      --side: 240px;
+      --right: 36%;
+      --panel: 180px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      background: var(--title);
+      color: var(--ink);
+      font: 13px/1.4 var(--ui);
+      overflow: hidden;
+    }
+    ::selection { background: rgb(255 225 77 / .28); color: inherit; }
+    :focus-visible { outline: 1px solid var(--gold); outline-offset: -1px; }
+    * { scrollbar-width: thin; scrollbar-color: rgb(147 156 148 / .35) transparent; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: rgb(147 156 148 / .3); }
+    ::-webkit-scrollbar-thumb:hover { background: rgb(147 156 148 / .5); }
+    ::-webkit-scrollbar-corner { background: transparent; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    .codicon { font-size: 16px; line-height: 1; vertical-align: middle; }
+
+    /* ---------- workbench grid ---------- */
+    .wb {
+      position: relative;
+      height: 100svh;
+      display: grid;
+      grid-template-columns: 48px var(--side) minmax(0, 1fr) var(--right);
+      grid-template-rows: 35px minmax(0, 1fr) var(--panel) 22px;
+      grid-template-areas:
+        "title title title  title"
+        "act   side  edL    edR"
+        "act   side  panel  panel"
+        "status status status status";
+    }
+    .wb.side-hidden { --side: 0px; }
+    .wb.side-hidden .side { display: none; }
+
+    /* ---------- title bar ---------- */
+    .titlebar {
+      grid-area: title;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 10px 0 14px;
+      background: var(--title);
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      min-width: 0;
+    }
+    .lights { display: flex; gap: 8px; flex: none; }
+    .lights i { width: 12px; height: 12px; border-radius: 50%; background: #3a423e; }
+    .lights i:nth-child(1) { background: #ff5f57; }
+    .lights i:nth-child(2) { background: #febc2e; }
+    .lights i:nth-child(3) { background: #28c840; }
+    .menu { display: flex; gap: 2px; flex: none; }
+    .menu span { padding: 3px 7px; border-radius: 4px; }
+    .command {
+      flex: 1 1 auto;
+      max-width: 520px;
+      margin: 0 auto;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #111614;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .command .codicon { font-size: 14px; }
+    .title-tools { display: flex; gap: 10px; flex: none; }
+
+    /* ---------- activity bar ---------- */
+    .activity {
+      grid-area: act;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--activity);
+      border-right: 1px solid var(--border);
+      color: var(--dim);
+    }
+    .activity > * { width: 48px; height: 48px; display: grid; place-items: center; }
+    .activity .codicon { font-size: 24px; }
+    .activity .on { color: var(--ink); box-shadow: inset 2px 0 var(--gold); }
+    .activity button:hover { color: var(--ink); }
+    .activity .spacer { flex: 1; height: auto; }
+
+    /* ---------- sidebar / explorer ---------- */
+    .side {
+      grid-area: side;
+      display: flex;
+      flex-direction: column;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      min-width: 0;
+      overflow: hidden;
+    }
+    .side h2 {
+      font: 400 11px/35px var(--ui);
+      letter-spacing: .04em;
+      padding: 0 20px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .side h3 {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      font: 700 11px/22px var(--ui);
+      letter-spacing: .02em;
+      padding: 0 4px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .side h3.closed { margin-top: auto; border-top: 1px solid var(--border); color: var(--muted); }
+    .tree { list-style: none; overflow: auto; }
+    .tree li > * {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      height: 22px;
+      padding-left: calc(var(--depth, 1) * 12px + 6px);
+      text-align: left;
+      white-space: nowrap;
+    }
+    .tree span.inert { color: var(--muted); }
+    .tree button:hover { background: #18201c; }
+    .tree button.on { background: #1f2a25; outline: 1px solid rgb(255 225 77 / .4); outline-offset: -1px; }
+    .tree .codicon { font-size: 15px; }
+    .fi-java { color: var(--red); }
+    .fi-json { color: var(--gold); }
+    .fi-svg { color: var(--green); }
+    .fi-dim { color: var(--dim); }
+
+    /* ---------- panes, tabs, breadcrumbs ---------- */
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--editor);
+    }
+    #paneL { grid-area: edL; }
+    #paneR { grid-area: edR; display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); border-left: 1px solid var(--border); }
+    #paneR > .pane + .pane { border-top: 1px solid var(--border); }
+    .tabs {
+      display: flex;
+      flex: none;
+      height: 35px;
+      background: var(--sidebar);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px 0 12px;
+      border-right: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+      flex: none;
+    }
+    .tab .codicon-close { font-size: 14px; opacity: 0; margin-left: 4px; }
+    .tab:hover .codicon-close, .tab[aria-selected="true"] .codicon-close { opacity: .7; }
+    .tab[aria-selected="true"] {
+      background: var(--editor);
+      color: var(--ink);
+      box-shadow: inset 0 1px var(--gold);
+    }
+    .tabs .grow { flex: 1; border-bottom: 1px solid var(--border); }
+    .tab:not([aria-selected="true"]) { border-bottom: 1px solid var(--border); }
+    .crumbs {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 22px;
+      padding: 0 14px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .crumbs .codicon { font-size: 14px; }
+    .body { position: relative; flex: 1; min-height: 0; display: flex; }
+
+    /* ---------- code editors ---------- */
+    .editor {
+      flex: 1;
+      min-width: 0;
+      overflow: auto;
+      padding-bottom: 40vh;
+      font: var(--fs)/var(--lh) var(--mono);
+      font-variant-ligatures: none;
+      container-type: inline-size;
+      tab-size: 4;
+    }
+    .editor[hidden] { display: none; }
+    .editor:focus-visible { outline: none; }
+    .line {
+      display: grid;
+      grid-template-columns: var(--gut) minmax(0, 1fr);
+      align-items: baseline;
+      min-height: var(--lh);
+      cursor: text;
+    }
+    .gut {
+      padding-right: 22px;
+      text-align: right;
+      color: var(--dim);
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+    .code { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 24px; }
+    .line.cur { background: var(--line-cur); }
+    .editor:focus .line.cur { box-shadow: inset 0 1px #2a3530, inset 0 -1px #2a3530; }
+    .line.cur .gut { color: var(--gold); }
+    .editor:focus .line.cur .code::before {
+      content: "";
+      display: inline-block;
+      width: .6em;
+      height: 1.15em;
+      margin-right: -.6em;
+      vertical-align: -.2em;
+      background: rgb(255 225 77 / .75);
+      animation: blink 1.1s steps(1) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* syntax */
+    .k { color: var(--red); }
+    .t { color: var(--green); }
+    .s { color: var(--gold); }
+    .n { color: var(--gold); }
+    .c { color: #8a948c; font-style: italic; }
+    .f { color: #f0dcae; }
+    .a { color: var(--green); font-style: italic; }
+    .p { color: var(--muted); }
+
+    /* the Javadoc that holds the invite */
+    .doc { color: #c9c3b6; font-style: normal; }
+    .line--h1 { padding: 10px 0 6px; }
+    .line--h1 .gut { align-self: baseline; }
+    h1 {
+      display: inline;
+      font: 800 clamp(26px, min(7.2cqi, 6.4svh), 64px)/1.02 var(--mono);
+      letter-spacing: -.03em;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+    .aka b { color: var(--gold-hot); font-weight: 600; }
+
+    /* codelens + peek zone widget (no line numbers, like VS Code) */
+    .lens {
+      padding-left: calc(var(--gut) + 8ch);
+      font: 12px/20px var(--ui);
+      color: var(--muted);
+    }
+    .lens span { margin-right: 10px; }
+    .zone {
+      margin: 6px 0 8px calc(var(--gut) + 4ch);
+      margin-right: 16px;
+      border: 1px solid #2c5a3c;
+      border-radius: 3px;
+      background: #0f1513;
+      box-shadow: 0 10px 28px -12px rgb(0 0 0 / .8);
+      font-family: var(--ui);
+      max-width: 560px;
+    }
+    .zone-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #13261b;
+      border-bottom: 1px solid #2c5a3c;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .zone-head b { color: var(--ink); font-weight: 600; }
+    .zone-head .codicon { color: var(--green); }
+    .zone-body { padding: 16px 16px 14px; display: grid; gap: 14px; justify-items: start; }
+    .server { display: flex; align-items: center; gap: 12px; }
+    .server[hidden] { display: none; }
+    .server img { width: 40px; height: 40px; border-radius: 12px; flex: none; }
+    .server .name { font-weight: 700; font-size: 15px; line-height: 1.2; }
+    .server .meta { font-size: 13px; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .server .meta .codicon { font-size: 14px; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #23a55a; }
+    .join {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 24px;
+      border-radius: 6px;
+      background: var(--blurple);
+      color: #fff;
+      font: 700 17px/1 var(--ui);
+      text-decoration: none;
+      box-shadow: 0 6px 18px -6px rgb(88 101 242 / .7);
+      transition: background .15s, transform .2s cubic-bezier(.16, 1, .3, 1), box-shadow .2s;
+    }
+    .join:hover { background: var(--blurple-dark); transform: translateY(-2px); box-shadow: 0 10px 22px -8px rgb(88 101 242 / .8); }
+    .join:active { transform: translateY(0); }
+    .join:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    .join svg { width: 22px; height: 22px; fill: currentColor; }
+    .fine { font-size: 12px; color: var(--muted); }
+
+    /* minimap */
+    .minimap {
+      position: absolute;
+      top: 0;
+      right: 12px;
+      width: 64px;
+      padding-top: 4px;
+      pointer-events: none;
+      opacity: .55;
+    }
+    .minimap i { display: block; height: 2px; margin-bottom: 2px; border-radius: 1px; background: var(--muted); }
+    .minimap i.k { background: var(--red); }
+    .minimap i.s { background: var(--gold); }
+    .minimap i.c { background: var(--dim); }
+
+    /* image preview (espresso.svg) */
+    .preview {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background-color: #0d1110;
+      background-image: conic-gradient(#121816 25%, transparent 0 50%, #121816 0 75%, transparent 0);
+      background-size: 16px 16px;
+    }
+    .cup { width: min(220px, 70%); max-height: 80%; height: auto; overflow: visible; }
+    .cup .steam { stroke: #fff; fill: none; stroke-width: 2.5; stroke-linecap: round; opacity: 0; animation: steam 3.6s ease-in-out infinite; }
+    .cup .steam:nth-of-type(2) { animation-delay: 1s; }
+    .cup .steam:nth-of-type(3) { animation-delay: 2s; }
+    @keyframes steam {
+      0%   { opacity: 0; transform: translateY(8px); }
+      40%  { opacity: .35; }
+      100% { opacity: 0; transform: translateY(-14px); }
+    }
+    .preview-meta {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      font: 11px var(--mono);
+      color: var(--muted);
+    }
+
+    /* ---------- terminal panel ---------- */
+    .panel {
+      grid-area: panel;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--sidebar);
+      border-top: 1px solid var(--border);
+    }
+    .panel-head {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      height: 35px;
+      padding: 0 12px 0 20px;
+      font-size: 11px;
+      letter-spacing: .04em;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .panel-head .on { color: var(--ink); box-shadow: inset 0 -1px var(--gold); padding: 9px 0 8px; }
+    .panel-head .tools { margin-left: auto; display: flex; gap: 12px; }
+    .term {
+      flex: 1;
+      overflow: auto;
+      padding: 2px 20px 12px;
+      font: 13px/20px var(--mono);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .term .ps { color: var(--green); }
+    .term .out { color: var(--muted); }
+    .term .caret { display: inline-block; width: .6em; height: 1.1em; vertical-align: -.2em; background: var(--ink); animation: blink 1.1s steps(1) infinite; }
+
+    /* ---------- status bar ---------- */
+    .status {
+      grid-area: status;
+      display: flex;
+      align-items: center;
+      background: var(--status);
+      color: #fff;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .status > span { display: flex; align-items: center; gap: 4px; padding: 0 8px; height: 100%; }
+    .status .codicon { font-size: 14px; }
+    .status .mode { background: var(--gold-hot); color: #1a1600; font: 800 11px var(--mono); letter-spacing: .04em; padding: 0 10px; }
+    .status .push { margin-left: auto; }
+    .status .dot { background: #7dffad; }
+
+    /* ---------- sashes: drag to resize panes ---------- */
+    .sash { position: absolute; z-index: 5; touch-action: none; }
+    .sash::after { content: ""; position: absolute; inset: 0; background: var(--gold); opacity: 0; transition: opacity .1s .15s; }
+    .sash:hover::after, .sash:focus-visible::after, .sash.drag::after { opacity: .9; }
+    .sash:focus-visible { outline: none; }
+    .sash-v { width: 4px; cursor: col-resize; top: 35px; }
+    .sash-h { height: 4px; cursor: row-resize; }
+    #sashSide { left: calc(48px + var(--side) - 2px); bottom: 22px; }
+    #sashRight { right: calc(var(--right) - 2px); bottom: calc(22px + var(--panel)); }
+    #sashPanel { left: calc(48px + var(--side)); right: 0; bottom: calc(22px + var(--panel) - 2px); }
+    .wb.side-hidden #sashSide { display: none; }
+    body.dragging { cursor: col-resize; user-select: none; }
+    body.dragging.rows { cursor: row-resize; }
+
+    .mtabs { display: none; }
+    .flash { animation: flash .9s cubic-bezier(.16, 1, .3, 1); }
+    @keyframes flash { from { box-shadow: inset 0 0 0 2px var(--gold); } to { box-shadow: inset 0 0 0 2px transparent; } }
+
+    /* ---------- tablet: explorer becomes an overlay ---------- */
+    @media (max-width: 1099px) {
+      .menu, .minimap { display: none; }
+      .wb { grid-template-columns: 48px 0 minmax(0, 1fr) var(--right); }
+      .side { display: none; }
+      #sashSide { display: none; }
+      #sashPanel { left: 48px; }
+      .wb.side-overlay .side {
+        display: flex;
+        position: absolute;
+        z-index: 10;
+        left: 48px;
+        top: 35px;
+        bottom: 22px;
+        width: 260px;
+        box-shadow: 12px 0 30px -10px rgb(0 0 0 / .8);
+      }
+    }
+
+    /* ---------- phone: one editor group, every file is a tab ---------- */
+    @media (max-width: 760px) {
+      :root { --fs: 13px; --lh: 20px; --gut: 46px; }
+      .gut { padding-right: 14px; }
+      .wb {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 35px 35px minmax(0, 1fr) 22px;
+        grid-template-areas: "title" "mtabs" "main" "status";
+      }
+      .activity, .sash, .title-tools, .lights { display: none !important; }
+      .wb .side { display: none !important; }
+      .titlebar { padding: 0 8px; }
+      .command { max-width: none; }
+      .mtabs { grid-area: mtabs; display: flex; }
+      #paneL, #paneR, .panel { grid-area: main; display: none; border: 0; }
+      #paneL .tabs, #paneR .tabs { display: none; }
+      .wb[data-m="invite"] #paneL, .wb[data-m="cup"] #paneL { display: flex; }
+      .wb[data-m="svg"] #paneR, .wb[data-m="json"] #paneR { display: grid; grid-template-rows: minmax(0, 1fr); }
+      .wb[data-m="svg"] #subJson, .wb[data-m="json"] #subSvg { display: none; }
+      .wb[data-m="term"] .panel { display: flex; }
+      .panel-head .extra, .panel-head .tools { display: none; }
+      .zone { margin-left: 12px; margin-right: 12px; }
+      .lens { padding-left: calc(var(--gut) + 2ch); }
+      .zone-body { padding: 14px; }
+      .join { width: 100%; justify-content: center; }
+      .status .wide { display: none; }
+    }
+    @media (max-width: 420px) { .status .mid { display: none; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cup .steam { animation: none; opacity: .25; }
+      .caret, .editor:focus .line.cur .code::before { animation: none; }
+      .flash { animation: none; }
+      .join { transition: background .15s; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wb" id="wb" data-m="invite">
+
+    <header class="titlebar">
+      <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+      <nav class="menu" aria-hidden="true"><span>File</span><span>Edit</span><span>Selection</span><span>View</span><span>Go</span><span>Run</span><span>Terminal</span><span>Help</span></nav>
+      <div class="command" aria-hidden="true"><i class="codicon codicon-search"></i> cup — dev@home</div>
+      <div class="title-tools" aria-hidden="true"><i class="codicon codicon-layout-sidebar-left"></i><i class="codicon codicon-layout-panel"></i><i class="codicon codicon-layout-sidebar-right-off"></i></div>
+    </header>
+
+    <nav class="activity" aria-label="Activity bar">
+      <button class="on" id="explorerBtn" aria-label="Toggle explorer" aria-expanded="true"><i class="codicon codicon-files"></i></button>
+      <span aria-hidden="true"><i class="codicon codicon-search"></i></span>
+      <span aria-hidden="true"><i class="codicon codicon-source-control"></i></span>
+      <span aria-hidden="true"><i class="codicon codicon-debug-alt"></i></span>
+      <span aria-hidden="true"><i class="codicon codicon-extensions"></i></span>
+      <span class="spacer" aria-hidden="true"></span>
+      <span aria-hidden="true"><i class="codicon codicon-account"></i></span>
+      <span aria-hidden="true"><i class="codicon codicon-settings-gear"></i></span>
+    </nav>
+
+    <aside class="side" id="side" aria-label="Explorer">
+      <h2>EXPLORER</h2>
+      <h3><i class="codicon codicon-chevron-down"></i> CUP</h3>
+      <ul class="tree">
+        <li><span class="inert"><i class="codicon codicon-chevron-right"></i> .github</span></li>
+        <li><span class="inert"><i class="codicon codicon-chevron-down"></i> backend</span></li>
+        <li style="--depth:2"><span class="inert"><i class="codicon codicon-file-code fi-dim"></i> StatusFetcher.java</span></li>
+        <li><span class="inert"><i class="codicon codicon-chevron-down"></i> src</span></li>
+        <li style="--depth:2"><button data-open="invite" class="on"><i class="codicon codicon-file-code fi-java"></i> Invite.java</button></li>
+        <li style="--depth:2"><button data-open="cup"><i class="codicon codicon-file-code fi-java"></i> CupMr.java</button></li>
+        <li><button data-open="svg"><i class="codicon codicon-file-media fi-svg"></i> espresso.svg</button></li>
+        <li><button data-open="json"><i class="codicon codicon-json fi-json"></i> status.json</button></li>
+        <li><button data-open="term"><i class="codicon codicon-terminal fi-dim"></i> run.sh</button></li>
+      </ul>
+      <h3 class="closed"><i class="codicon codicon-chevron-right"></i> OUTLINE</h3>
+      <h3><i class="codicon codicon-chevron-right"></i> TIMELINE</h3>
+    </aside>
+
+    <!-- phone only: every pane is a tab -->
+    <div class="tabs mtabs" role="tablist" aria-label="Open files">
+      <button class="tab" role="tab" data-m="invite" aria-selected="true"><i class="codicon codicon-file-code fi-java"></i> Invite.java</button>
+      <button class="tab" role="tab" data-m="cup" aria-selected="false"><i class="codicon codicon-file-code fi-java"></i> CupMr.java</button>
+      <button class="tab" role="tab" data-m="svg" aria-selected="false"><i class="codicon codicon-file-media fi-svg"></i> espresso.svg</button>
+      <button class="tab" role="tab" data-m="json" aria-selected="false"><i class="codicon codicon-json fi-json"></i> status.json</button>
+      <button class="tab" role="tab" data-m="term" aria-selected="false"><i class="codicon codicon-terminal"></i> Terminal</button>
+      <span class="grow"></span>
+    </div>
+
+    <!-- editor group 1 -->
+    <main class="pane" id="paneL">
+      <div class="tabs" role="tablist" aria-label="Editor group 1">
+        <button class="tab" role="tab" data-doc="invite" aria-selected="true"><i class="codicon codicon-file-code fi-java"></i> Invite.java <i class="codicon codicon-close"></i></button>
+        <button class="tab" role="tab" data-doc="cup" aria-selected="false"><i class="codicon codicon-file-code fi-java"></i> CupMr.java <i class="codicon codicon-close"></i></button>
+        <span class="grow"></span>
+      </div>
+      <div class="crumbs" aria-hidden="true">src <i class="codicon codicon-chevron-right"></i> dev <i class="codicon codicon-chevron-right"></i> home <i class="codicon codicon-chevron-right"></i> <span id="crumbFile">Invite.java</span> <i class="codicon codicon-chevron-right"></i> <i class="codicon codicon-symbol-method"></i> <span id="crumbSym">main</span></div>
+      <div class="body">
+        <div class="editor" id="docInvite" tabindex="0" role="region" aria-label="Invite.java" data-cursor="14">
+          <div class="line"><span class="gut"></span><span class="code"><span class="k">package</span> dev.home.lounge;</span></div>
+          <div class="line"><span class="gut"></span><span class="code"></span></div>
+          <div class="line"><span class="gut"></span><span class="code"><span class="c">/**</span></span></div>
+          <div class="line line--h1"><span class="gut"></span><span class="code"><span class="c"> * </span><h1>Hop in, Cup Mr.</h1></span></div>
+          <div class="line"><span class="gut"></span><span class="code"><span class="c"> *</span></span></div>
+          <div class="line"><span class="gut"></span><span class="code"><span class="c"> * </span><span class="doc aka">a.k.a. <b>BazicShotz</b> · <b>beef_as_</b> · <b>Cup Mister</b></span></span></div>
+          <div class="line"><span class="gut"></span><span class="code"><span class="c"> * </span><span class="doc">The squad's in voice and your seat's warm.</span></span></div>
+          <div class="line"><span class="gut"></span><span class="code"><span class="c"> * </span><span class="doc">Grab a drink and come hang.</span></span></div>
+          <div class="line"><span class="gut"></span><span class="code"><span class="c"> */</span></span></div>
+          <div class="line"><span class="gut"></span><span class="code"><span class="k">public final class</span> <span class="t">Invite</span> {</span></div>
+          <div class="line"><span class="gut"></span><span class="code"></span></div>
+          <div class="line"><span class="gut"></span><span class="code">    <span class="k">static final</span> <span class="t">VoiceChat</span> voiceChat = <span class="t">VoiceChat</span>.<span class="f">of</span>(<span class="s" id="chanStr">"Lounge 1"</span>);</span></div>
+          <div class="line"><span class="gut"></span><span class="code"></span></div>
+          <div class="lens" aria-hidden="true"><span>Run</span><span>Debug</span></div>
+          <div class="line"><span class="gut"></span><span class="code">    <span class="k">public static void</span> <span class="f">main</span>(<span class="t">String</span>[] args) {</span></div>
+          <div class="line"><span class="gut"></span><span class="code">        <span class="t">CupMr</span>.<span class="f">join</span>(voiceChat);</span></div>
+
+          <div class="zone" role="group" aria-label="Join the voice chat">
+            <div class="zone-head"><i class="codicon codicon-unmute" aria-hidden="true"></i> <b>voiceChat</b> <span id="zoneChan">dev@home · Lounge 1</span></div>
+            <div class="zone-body">
+              <div class="server" id="server" hidden>
+                <div>
+                  <div class="name" id="server-name"></div>
+                  <div class="meta" id="server-meta"></div>
+                </div>
+              </div>
+              <a class="join" id="join" href="https://discord.gg/eUe8EKR2K" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1L18 21a19.8 19.8 0 0 0 6-3c.5-5.1-.8-9.6-3.7-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>
+                Join the voice chat
+              </a>
+              <p class="fine">Opens Discord. No excuses accepted.<span id="updated"></span></p>
+            </div>
+          </div>
+
+          <div class="line"><span class="gut"></span><span class="code">        <span class="c">// your seat's saved. we're waiting.</span></span></div>
+          <div class="line"><span class="gut"></span><span class="code">    }</span></div>
+          <div class="line"><span class="gut"></span><span class="code">}</span></div>
+        </div>
+        <div class="editor" id="docCup" tabindex="0" role="region" aria-label="CupMr.java" data-cursor="5" hidden></div>
+        <div class="minimap" id="minimap" aria-hidden="true"></div>
+      </div>
+    </main>
+
+    <!-- editor group 2: image preview over status.json -->
+    <div id="paneR">
+      <section class="pane" id="subSvg" aria-label="espresso.svg">
+        <div class="tabs" aria-hidden="true">
+          <span class="tab" aria-selected="true"><i class="codicon codicon-file-media fi-svg"></i> espresso.svg <i class="codicon codicon-close"></i></span>
+          <span class="grow"></span>
+        </div>
+        <div class="body">
+          <div class="preview">
+            <!-- espresso in a white porcelain demitasse on a saucer -->
+            <svg class="cup" viewBox="0 0 200 170" role="img" aria-label="An espresso in a white porcelain cup, steaming">
+              <defs>
+                <linearGradient id="porcelain" x1="0" x2="1">
+                  <stop offset="0" stop-color="#a9a29a" />
+                  <stop offset=".18" stop-color="#e9e5df" />
+                  <stop offset=".38" stop-color="#ffffff" />
+                  <stop offset=".62" stop-color="#f1ede7" />
+                  <stop offset=".88" stop-color="#bdb5aa" />
+                  <stop offset="1" stop-color="#8f877d" />
+                </linearGradient>
+                <linearGradient id="cup-shade" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset=".55" stop-color="#000" stop-opacity="0" />
+                  <stop offset="1" stop-color="#000" stop-opacity=".28" />
+                </linearGradient>
+                <radialGradient id="saucer" cx=".42" cy=".35" r=".75">
+                  <stop offset="0" stop-color="#ffffff" />
+                  <stop offset=".6" stop-color="#e4dfd8" />
+                  <stop offset="1" stop-color="#9c948a" />
+                </radialGradient>
+                <radialGradient id="well" cx=".5" cy=".4" r=".6">
+                  <stop offset="0" stop-color="#d9d3cb" />
+                  <stop offset="1" stop-color="#b1a99f" />
+                </radialGradient>
+                <linearGradient id="inner-wall" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#bfb8ae" />
+                  <stop offset="1" stop-color="#f2eee8" />
+                </linearGradient>
+                <radialGradient id="crema" cx=".45" cy=".45" r=".6">
+                  <stop offset="0" stop-color="#d9a466" />
+                  <stop offset=".45" stop-color="#b47634" />
+                  <stop offset=".85" stop-color="#7a4419" />
+                  <stop offset="1" stop-color="#4a250c" />
+                </radialGradient>
+                <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="3" />
+                </filter>
+                <filter id="wisp" x="-100%" y="-50%" width="300%" height="200%">
+                  <feGaussianBlur stdDeviation="1.6" />
+                </filter>
+                <path id="cup-body" d="M58 74 C58 108 70 134 100 136 C130 134 142 108 142 74 Z" />
+                <path id="cup-handle" d="M137 86 c18 -4 26 6 20 16 c-4 7 -12 10 -24 12" fill="none" stroke-linecap="round" />
+              </defs>
+              <g filter="url(#wisp)">
+                <path class="steam" d="M86 58 c-6 -10 6 -16 0 -26 c-5 -9 4 -14 1 -22" />
+                <path class="steam" d="M100 56 c6 -9 -5 -16 1 -26 c5 -8 -3 -14 0 -22" />
+                <path class="steam" d="M113 58 c-5 -9 5 -15 0 -24 c-4 -8 3 -12 1 -18" />
+              </g>
+              <ellipse cx="100" cy="146" rx="84" ry="19" fill="#000" opacity=".45" filter="url(#soft)" />
+              <ellipse cx="100" cy="140" rx="84" ry="20" fill="url(#saucer)" />
+              <ellipse cx="100" cy="137" rx="78" ry="16" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" />
+              <ellipse cx="100" cy="138" rx="46" ry="9" fill="url(#well)" />
+              <ellipse cx="102" cy="137" rx="30" ry="6" fill="#000" opacity=".35" filter="url(#soft)" />
+              <use href="#cup-handle" stroke="#8f877d" stroke-width="9" />
+              <use href="#cup-handle" stroke="#f4f1ec" stroke-width="5.5" transform="translate(-.6 -1)" />
+              <use href="#cup-body" fill="url(#porcelain)" />
+              <use href="#cup-body" fill="url(#cup-shade)" />
+              <path d="M70 84 C71 104 77 120 87 128" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".8" />
+              <ellipse cx="100" cy="74" rx="42" ry="9" fill="#fbfaf7" stroke="#d6cfc5" stroke-width=".8" />
+              <ellipse cx="100" cy="74.6" rx="38.5" ry="7.4" fill="url(#inner-wall)" />
+              <ellipse cx="100" cy="76" rx="36" ry="6.2" fill="url(#crema)" />
+              <ellipse cx="94" cy="75" rx="13" ry="2.4" fill="#e8bd85" opacity=".55" />
+            </svg>
+          </div>
+          <span class="preview-meta" aria-hidden="true">200 × 170 · freshly pulled</span>
+        </div>
+      </section>
+      <section class="pane" id="subJson" aria-label="status.json">
+        <div class="tabs" aria-hidden="true">
+          <span class="tab" aria-selected="true"><i class="codicon codicon-json fi-json"></i> status.json <i class="codicon codicon-close"></i></span>
+          <span class="grow"></span>
+        </div>
+        <div class="body">
+          <div class="editor" id="docJson" tabindex="0" role="region" aria-label="status.json" data-cursor="0">
+            <div class="line"><span class="gut"></span><span class="code"><span class="c">// loading status.json…</span></span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" aria-label="Terminal">
+      <div class="panel-head">
+        <span class="extra">PROBLEMS</span><span class="extra">OUTPUT</span><span class="extra">DEBUG CONSOLE</span><span class="on">TERMINAL</span>
+        <span class="tools" aria-hidden="true"><i class="codicon codicon-add"></i><i class="codicon codicon-split-horizontal"></i><i class="codicon codicon-trash"></i><i class="codicon codicon-chevron-up"></i></span>
+      </div>
+      <div class="term" id="term" role="log" aria-label="Terminal output" aria-live="off"></div>
+    </section>
+
+    <footer class="status" aria-label="Status bar">
+      <span class="mode" id="sbMode">NORMAL</span>
+      <span class="mid"><i class="codicon codicon-git-branch"></i> main</span>
+      <span class="wide"><i class="codicon codicon-error"></i> 0 <i class="codicon codicon-warning"></i> 0 excuses</span>
+      <span class="push" id="sbCount"></span>
+      <span id="sbPos">Ln 17, Col 9</span>
+      <span class="wide">Spaces: 4</span>
+      <span class="wide">UTF-8</span>
+      <span class="mid" id="sbLang">Java</span>
+      <span id="sbOnline" hidden><i class="dot"></i> <span></span></span>
+      <span class="wide"><i class="codicon codicon-bell"></i></span>
+    </footer>
+
+    <div class="sash sash-v" id="sashSide" role="separator" aria-orientation="vertical" aria-label="Resize explorer" tabindex="0"></div>
+    <div class="sash sash-v" id="sashRight" role="separator" aria-orientation="vertical" aria-label="Resize editor groups" tabindex="0"></div>
+    <div class="sash sash-h" id="sashPanel" role="separator" aria-orientation="horizontal" aria-label="Resize terminal" tabindex="0"></div>
+  </div>
+
+  <script>
+    const $ = (s, el = document) => el.querySelector(s);
+    const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const wb = $("#wb");
+
+    // ---------- the joke lines (one way per line to tell Cup Mr. to join) ----------
+    const jokes = [
+      "cupMr.join(voiceChat);",
+      "boolean weWantCup = true;",
+      "squad.add(new CupMr());",
+      "while (!vc.has(cupMr)) invite(cupMr);",
+      "String seat = \"saved for Cup Mr.\";",
+      "throw new MissingCupException();",
+      "assert squad.needs(cupMr);",
+      "// TODO: get Cup Mr. in here",
+      "lounge.waitFor(cupMr);",
+      "final int seatsLeft = 1; // yours",
+      "cupMr.setStatus(Status.IN_VC);",
+      "new Invite(\"Cup Mr.\").send();",
+      "System.out.println(\"we miss u cup\");",
+      "try { cupMr.join(); } finally { party(); }",
+      "Optional.of(cupMr).ifPresent(vc::add);",
+      "if (cupMr.isBusy()) cupMr.unBusy();",
+      "vc.mood = cupMr.here ? HYPE : MID;",
+      "Thread.sleep(0); // no waiting, join",
+      "switch (cupMr) { default -> join(); }",
+      "cupMr.pour().coffee().thenJoin();",
+      "enum Vibe { EMPTY, CUP_MR_HERE }",
+      "for (Friend f : squad) f.waitFor(cupMr);",
+      "record Seat(String owner) {} // cup",
+      "vc.unmute(cupMr); // pls talk",
+      "double fun = squad.fun() * cupMr.vibes;",
+      "Lounge1.open(); // door's open, cup",
+      "List<Friend> squad = List.of(us, cup);",
+      "squad.ping(\"Cup Mr.\").again();",
+      "static final String SEAT = \"cup's\";",
+      "cupMr.connect().speak(\"yo\");",
+      // known aliases: BazicShotz, beef_as_, Cup Mister
+      "vc.add(\"BazicShotz\"); // one shot, join",
+      "Espresso shot = bazicShotz.pull();",
+      "if (vc.missing(\"beef_as_\")) vc.cry();",
+      "squad.summon(\"beef_as_\");",
+      "String cupMister = \"wanted in VC\";",
+      "alias(cupMr, \"BazicShotz\", \"beef_as_\");",
+      "while (!beefAs.inVC()) squad.beg();",
+      "new Seat(\"Cup Mister\").reserve();",
+      "bazicShotz.doubleShot().thenJoin();",
+      "cupMister.join(); // all aliases welcome",
+    ];
+
+    // ---------- tiny Java highlighter ----------
+    const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    const KW = "package|import|public|private|protected|static|final|class|record|enum|void|boolean|int|double|new|return|if|while|for|try|finally|throw|switch|default|assert|true|false|null";
+    const TOKENS = new RegExp(
+      `(\\/\\/.*$)|("(?:[^"\\\\]|\\\\.)*")|\\b(${KW})\\b|(@\\w+)|\\b([A-Z][A-Za-z0-9_]*)\\b|\\b(\\d+(?:\\.\\d+)?)\\b|\\b([a-z_][A-Za-z0-9_]*)(?=\\()`,
+      "g"
+    );
+    const CLS = [null, "c", "s", "k", "a", "t", "n", "f"];
+    function highlight(src) {
+      let out = "", last = 0;
+      src.replace(TOKENS, (m, ...g) => {
+        const at = g[g.length - 2];
+        const i = g.slice(0, 7).findIndex((x) => x !== undefined) + 1;
+        out += esc(src.slice(last, at)) + `<span class="${CLS[i]}">${esc(m)}</span>`;
+        last = at + m.length;
+        return m;
+      });
+      return out + esc(src.slice(last));
+    }
+    const lineEl = (html) => `<div class="line"><span class="gut"></span><span class="code">${html}</span></div>`;
+
+    // ---------- CupMr.java ----------
+    $("#docCup").innerHTML = [
+      "package dev.home.lounge;",
+      "",
+      "// every way we know how to say it",
+      "public final class CupMr {",
+      "",
+      "    void beg() {",
+      ...jokes.map((j) => "        " + j),
+      "    }",
+      "}",
+    ].map((l) => lineEl(highlight(l))).join("");
+
+    // ---------- line numbers: absolute on the cursor line, relative everywhere else ----------
+    const editors = $$(".editor");
+    let active = $("#docInvite");
+
+    function render(ed) {
+      const lines = $$(".line", ed);
+      const cur = Math.min(+ed.dataset.cursor || 0, lines.length - 1);
+      lines.forEach((ln, i) => {
+        ln.classList.toggle("cur", i === cur);
+        ln.firstElementChild.textContent = i === cur ? i + 1 : Math.abs(i - cur);
+      });
+      if (ed === active) {
+        const indent = (lines[cur].lastElementChild.textContent.match(/^\s*/) || [""])[0].length;
+        $("#sbPos").textContent = `Ln ${cur + 1}, Col ${indent + 1}`;
+        $("#sbLang").textContent = ed.id === "docJson" ? "JSON" : "Java";
+      }
+    }
+    function moveTo(ed, i) {
+      const lines = $$(".line", ed);
+      ed.dataset.cursor = Math.max(0, Math.min(lines.length - 1, i));
+      render(ed);
+      lines[ed.dataset.cursor].scrollIntoView({ block: "nearest" });
+    }
+    function activate(ed) {
+      active = ed;
+      render(ed);
+    }
+
+    // vim motions: j/k, counts (5j), gg, G, plus arrow keys
+    let count = "", pendingG = false;
+    editors.forEach((ed) => {
+      render(ed);
+      ed.addEventListener("focus", () => activate(ed));
+      ed.addEventListener("click", (e) => {
+        const ln = e.target.closest(".line");
+        if (!ln || e.target.closest("a")) return;
+        ed.dataset.cursor = $$(".line", ed).indexOf(ln);
+        activate(ed);
+        if (document.activeElement !== ed && !getSelection().toString()) ed.focus({ preventScroll: true });
+      });
+      ed.addEventListener("keydown", (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const cur = +ed.dataset.cursor || 0;
+        const n = Math.max(1, parseInt(count, 10) || 1);
+        const k = e.key;
+        if (/^[0-9]$/.test(k) && !(k === "0" && !count)) { count += k; pendingG = false; }
+        else if (k === "j" || k === "ArrowDown") { moveTo(ed, cur + n); count = ""; }
+        else if (k === "k" || k === "ArrowUp") { moveTo(ed, cur - n); count = ""; }
+        else if (k === "G") { moveTo(ed, count ? n - 1 : Infinity); count = ""; }
+        else if (k === "g") { if (pendingG) { moveTo(ed, count ? n - 1 : 0); count = ""; pendingG = false; } else { pendingG = true; } }
+        else if (k === "Escape") { count = ""; pendingG = false; }
+        else return;
+        e.preventDefault();
+        $("#sbCount").textContent = count + (pendingG ? "g" : "");
+      });
+    });
+
+    // ---------- minimap for Invite.java ----------
+    $("#minimap").innerHTML = $$(".line", $("#docInvite")).map((ln) => {
+      const t = ln.textContent;
+      const lead = t.match(/^\s*/)[0].length;
+      const kind = /^\s*(\/\*\*|\*)/.test(t) ? "c" : /\b(public|package|import|static)\b/.test(t) ? "k" : /"/.test(t) ? "s" : "";
+      return `<i class="${kind}" style="margin-left:${lead * 2}px;width:${Math.min(60, t.trim().length * 1.6)}px"></i>`;
+    }).join("");
+
+    // ---------- open files (group tabs, explorer, phone tabs) ----------
+    function showDoc(doc) {
+      const ed = doc === "cup" ? $("#docCup") : $("#docInvite");
+      $("#docInvite").hidden = doc === "cup";
+      $("#docCup").hidden = doc !== "cup";
+      $("#minimap").hidden = doc === "cup";
+      $$("#paneL .tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.doc === doc));
+      $("#crumbFile").textContent = doc === "cup" ? "CupMr.java" : "Invite.java";
+      $("#crumbSym").textContent = doc === "cup" ? "beg" : "main";
+      activate(ed);
+      return ed;
+    }
+    function open(what) {
+      wb.dataset.m = what;
+      $$(".mtabs .tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.m === what));
+      $$(".tree button").forEach((b) => b.classList.toggle("on", b.dataset.open === what));
+      let target;
+      if (what === "invite" || what === "cup") target = showDoc(what);
+      else if (what === "json") { target = $("#docJson"); activate(target); }
+      else target = what === "svg" ? $("#subSvg") : $(".panel");
+      const box = target.closest(".pane, .panel") || target;
+      if (!reduceMotion) { box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); }
+      return target;
+    }
+    $$("#paneL .tab").forEach((t) => t.addEventListener("click", () => open(t.dataset.doc)));
+    $$(".mtabs .tab").forEach((t) => t.addEventListener("click", () => open(t.dataset.m)));
+    $$(".tree button").forEach((b) => b.addEventListener("click", () => {
+      const ed = open(b.dataset.open);
+      if (ed.classList.contains("editor")) ed.focus({ preventScroll: true });
+      wb.classList.remove("side-overlay");
+    }));
+
+    // ---------- layout: draggable sashes, and panes that re-fit when the window resizes ----------
+    // Sizes are kept as proportions (sidebar in px, like VS Code), so a resized
+    // window keeps the same arrangement instead of squashing one pane.
+    const layout = { side: 240, sideOpen: true, right: 0.34, panel: 0.2 };
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const modeOf = (w) => (w >= 1100 ? "desk" : w > 760 ? "tab" : "phone");
+    let mode = "";
+
+    function fit() {
+      const w = wb.clientWidth, h = wb.clientHeight;
+      const m = modeOf(w);
+      if (m !== mode) {
+        mode = m;
+        wb.classList.remove("side-overlay");
+        if (m === "phone" && !["invite", "cup", "svg", "json", "term"].includes(wb.dataset.m)) wb.dataset.m = "invite";
+      }
+      const side = m === "desk" && layout.sideOpen ? clamp(layout.side, 170, Math.min(420, w * 0.3)) : 0;
+      wb.classList.toggle("side-hidden", m === "desk" && !layout.sideOpen);
+      const editorsW = w - 48 - side;
+      const minL = m === "desk" ? 380 : 320;
+      const right = clamp(layout.right * editorsW, 240, Math.max(240, editorsW - minL));
+      const work = h - 57;
+      const panel = clamp(layout.panel * work, 90, Math.max(90, work * 0.5));
+      wb.style.setProperty("--side", side + "px");
+      wb.style.setProperty("--right", Math.round(right) + "px");
+      wb.style.setProperty("--panel", Math.round(panel) + "px");
+      $("#explorerBtn").setAttribute("aria-expanded", m === "desk" ? layout.sideOpen : wb.classList.contains("side-overlay"));
+      $("#explorerBtn").classList.toggle("on", m === "desk" ? layout.sideOpen : wb.classList.contains("side-overlay"));
+    }
+    new ResizeObserver(fit).observe(wb);
+    fit();
+
+    // like VS Code revealing a peek widget: on load, scroll Invite.java just enough
+    // that the Join button is on screen, even on short windows
+    function revealJoin() {
+      const ed = $("#docInvite"), zone = $(".zone", ed);
+      const overBy = () => zone.getBoundingClientRect().bottom + 12 - ed.getBoundingClientRect().bottom;
+      // first give the editor room by shrinking the terminal, then scroll what's left
+      if (mode !== "phone" && overBy() > 0) {
+        const work = wb.clientHeight - 57;
+        const panelPx = parseFloat(wb.style.getPropertyValue("--panel"));
+        layout.panel = Math.max(90, panelPx - overBy()) / work;
+        fit();
+      }
+      // scroll, but keep the headline on screen unless the button itself would be hidden
+      const h1Top = $(".line--h1", ed).getBoundingClientRect().top - ed.getBoundingClientRect().top;
+      if (overBy() > 0) ed.scrollTop += Math.min(overBy(), Math.max(0, h1Top));
+      const btnOver = $("#join").getBoundingClientRect().bottom + 8 - ed.getBoundingClientRect().bottom;
+      if (btnOver > 0) ed.scrollTop += btnOver;
+    }
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(revealJoin);
+
+    $("#explorerBtn").addEventListener("click", () => {
+      if (mode === "desk") layout.sideOpen = !layout.sideOpen;
+      else wb.classList.toggle("side-overlay");
+      fit();
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (wb.classList.contains("side-overlay") && !e.target.closest(".side, #explorerBtn")) { wb.classList.remove("side-overlay"); fit(); }
+    });
+
+    const sashes = {
+      sashSide:  { rows: false, set: (x, y, r) => { layout.side = x - r.left - 48; } },
+      sashRight: { rows: false, set: (x, y, r) => { const ew = r.width - 48 - parseFloat(wb.style.getPropertyValue("--side")); layout.right = (r.right - x) / ew; } },
+      sashPanel: { rows: true,  set: (x, y, r) => { layout.panel = (r.bottom - 22 - y) / (r.height - 57); } },
+    };
+    const defaults = { ...layout };
+    Object.entries(sashes).forEach(([id, s]) => {
+      const el = document.getElementById(id);
+      el.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        el.setPointerCapture(e.pointerId);
+        el.classList.add("drag");
+        document.body.classList.add("dragging");
+        document.body.classList.toggle("rows", s.rows);
+      });
+      el.addEventListener("pointermove", (e) => {
+        if (!el.hasPointerCapture(e.pointerId)) return;
+        s.set(e.clientX, e.clientY, wb.getBoundingClientRect());
+        fit();
+      });
+      el.addEventListener("pointerup", () => { el.classList.remove("drag"); document.body.classList.remove("dragging", "rows"); });
+      el.addEventListener("dblclick", () => {
+        const key = { sashSide: "side", sashRight: "right", sashPanel: "panel" }[id];
+        layout[key] = defaults[key];
+        fit();
+      });
+      el.addEventListener("keydown", (e) => {
+        const step = e.shiftKey ? 64 : 16;
+        const r = wb.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        let x = box.left + 2, y = box.top + 2;
+        if (!s.rows && e.key === "ArrowLeft") x -= step;
+        else if (!s.rows && e.key === "ArrowRight") x += step;
+        else if (s.rows && e.key === "ArrowUp") y -= step;
+        else if (s.rows && e.key === "ArrowDown") y += step;
+        else return;
+        e.preventDefault();
+        s.set(x, y, r);
+        fit();
+      });
+    });
+
+    // ---------- terminal: prints the invite lines one by one ----------
+    (() => {
+      const term = $("#term");
+      const prompt = '<span class="ps">squad@dev-home</span>:<span class="t">~/cup</span>$ ';
+      term.innerHTML = `${prompt}java src/dev/home/Invite.java\n<span class="out">compiling invite… 0 errors, 0 excuses</span>\n`;
+      const caret = document.createElement("span");
+      caret.className = "caret";
+      const order = jokes.map((_, i) => jokes[(i * 11) % jokes.length]);
+      const print = (j) => term.insertAdjacentHTML("beforeend", `<span class="out">&gt;</span> ${highlight(j)}\n`);
+      if (reduceMotion) {
+        order.slice(0, 12).forEach(print);
+        term.append(caret);
+        return;
+      }
+      let i = 0;
+      term.append(caret);
+      setInterval(() => {
+        caret.remove();
+        print(order[i++ % order.length]);
+        while (term.childNodes.length > 400) term.firstChild.remove();
+        term.append(caret);
+        if (term.scrollHeight - term.scrollTop - term.clientHeight < 60) term.scrollTop = term.scrollHeight;
+      }, 1600);
+    })();
+
+    // ---------- status.json (written by backend/StatusFetcher.java on a schedule) ----------
+    // If it's missing, the page still works with the hardcoded invite link.
+    (async () => {
+      const json = $("#docJson");
+      try {
+        const res = await fetch("status.json", { cache: "no-store" });
+        if (!res.ok) throw new Error(res.status);
+        const s = await res.json();
+        if (!s.server) throw new Error("empty");
+
+        const pretty = JSON.stringify(s, null, 2).split("\n").map((l) =>
+          esc(l)
+            .replace(/^(\s*)("[^"]+")(:)/, '$1<span class="k">$2</span><span class="p">$3</span>')
+            .replace(/(: )("(?:[^"\\]|\\.)*")/, '$1<span class="s">$2</span>')
+            .replace(/(: )(-?\d+(?:\.\d+)?)/, '$1<span class="n">$2</span>')
+        );
+        json.innerHTML = pretty.map(lineEl).join("");
+        render(json);
+
+        $("#server-name").textContent = s.server;
+        const meta = $("#server-meta");
+        const parts = [];
+        if (s.online != null) parts.push(`<span><i class="dot"></i> ${s.online} online</span>`);
+        if (s.channel) parts.push(`<span><i class="codicon codicon-unmute"></i> ${esc(s.channel)}</span>`);
+        if (s.members != null) parts.push(`<span>${s.members} members</span>`);
+        meta.innerHTML = parts.join('<span aria-hidden="true">·</span>');
+        if (s.iconUrl) {
+          const icon = new Image(40, 40);
+          icon.alt = "";
+          icon.src = s.iconUrl;
+          $("#server").prepend(icon);
+        }
+        if (s.inviteUrl) $("#join").href = s.inviteUrl;
+        if (s.channel) {
+          $("#chanStr").textContent = JSON.stringify(s.channel);
+          $("#zoneChan").textContent = `${s.server} · ${s.channel}`;
+        }
+        if (s.online != null) {
+          const sb = $("#sbOnline");
+          sb.lastElementChild.textContent = `${s.online} in voice`;
+          sb.hidden = false;
+        }
+        if (s.updatedAt) {
+          const mins = Math.round((Date.now() - new Date(s.updatedAt)) / 60000);
+          const ago = mins < 1 ? "just now" : mins < 60 ? mins + " min ago" : Math.round(mins / 60) + " h ago";
+          $("#updated").textContent = " Counts updated " + ago + ".";
+        }
+        $("#server").hidden = false;
+      } catch {
+        json.innerHTML = lineEl('<span class="c">// status.json isn\'t here right now.</span>') + lineEl('<span class="c">// The invite link still works.</span>');
+        render(json);
+      }
+    })();
+  </script>
+</body>
+</html>
