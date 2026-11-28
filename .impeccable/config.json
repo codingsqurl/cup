@@ -4,15 +4,6 @@
     "ignoreFiles": [],
     "ignoreValues": [
       {
-        "rule": "dark-glow",
-        "value": "*",
-        "files": [
-          "index.html"
-        ],
-        "createdAt": "2026-11-28T14:33:54.278Z",
-        "reason": "user requested: Uiverse Neo Tokyo Grid added verbatim with instruction 'Keep the look, animations and behaviour the same'; neon text-shadow is the element's design"
-      },
-      {
         "rule": "cramped-padding",
         "value": "*",
         "files": [
