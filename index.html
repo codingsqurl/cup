@@ -10,10 +10,10 @@
   <meta property="og:description" content="You're invited to the voice chat on Discord.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cascadia+Code:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/@vscode/codicons@0.0.36/dist/codicon.css" rel="stylesheet">
   <style>
-    /* The whole page is one VS Code window. Always dark: it's an editor at night.
+    /* The whole page is one VS Code window, the Windows 11 build. Always dark: it's an editor at night.
        Syntax colors are Portugal's: green types, red keywords, gold strings. */
     :root {
       color-scheme: dark;
@@ -33,8 +33,8 @@
       --status: #006600;
       --blurple: #5865f2;
       --blurple-dark: #4752c4;
-      --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-      --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --mono: "Cascadia Code", "Cascadia Mono", Consolas, ui-monospace, monospace;
+      --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
       --fs: 14px;
       --lh: 22px;
       --gut: 60px;
@@ -86,19 +86,16 @@
       display: flex;
       align-items: center;
       gap: 14px;
-      padding: 0 10px 0 14px;
+      padding: 0 0 0 10px;
       background: var(--title);
       border-bottom: 1px solid var(--border);
       color: var(--muted);
       min-width: 0;
     }
-    .lights { display: flex; gap: 8px; flex: none; }
-    .lights i { width: 12px; height: 12px; border-radius: 50%; background: #3a423e; }
-    .lights i:nth-child(1) { background: #ff5f57; }
-    .lights i:nth-child(2) { background: #febc2e; }
-    .lights i:nth-child(3) { background: #28c840; }
+    .app-icon { flex: none; font-size: 16px; color: #3ea6ff; }
     .menu { display: flex; gap: 2px; flex: none; }
-    .menu span { padding: 3px 7px; border-radius: 4px; }
+    .menu button { padding: 3px 7px; border-radius: 4px; color: inherit; }
+    .menu button:hover, .menu button[aria-expanded="true"] { background: rgb(255 255 255 / .08); color: var(--ink); }
     .command {
       flex: 1 1 auto;
       max-width: 520px;
@@ -116,9 +113,59 @@
       overflow: hidden;
       text-overflow: ellipsis;
       min-width: 0;
+      transition: border-color .1s, color .1s;
     }
+    .command:hover { border-color: #34413b; color: var(--ink); }
     .command .codicon { font-size: 14px; }
-    .title-tools { display: flex; gap: 10px; flex: none; }
+    .title-tools { display: flex; gap: 2px; flex: none; }
+    .title-tools button { width: 26px; height: 24px; display: grid; place-items: center; border-radius: 4px; }
+    .title-tools button:hover { background: rgb(255 255 255 / .08); color: var(--ink); }
+    /* Windows caption buttons: 46px wide, full bar height, red close on hover */
+    .caption { display: flex; align-self: stretch; flex: none; margin-left: 6px; }
+    .caption button { width: 46px; display: grid; place-items: center; color: var(--ink); transition: background .1s; }
+    .caption button:hover { background: rgb(255 255 255 / .08); }
+    .caption button:active { background: rgb(255 255 255 / .05); }
+    .caption .close:hover { background: #c42b1c; color: #fff; }
+    .caption .close:active { background: #b22a1b; }
+
+    /* ---------- the window: restore down, drag, minimize to the taskbar ---------- */
+    .wb { transition: transform .25s cubic-bezier(.16, 1, .3, 1), opacity .2s, visibility 0s; }
+    .wb.windowed {
+      width: min(calc(100vw - 64px), 1480px);
+      height: calc(100svh - 48px - 40px);
+      margin: 20px auto 0;
+      translate: var(--wx, 0) var(--wy, 0);
+      border: 1px solid #3a4540;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px -16px rgb(0 0 0 / .85), 0 2px 8px rgb(0 0 0 / .4);
+    }
+    .wb.gone { transform: translateY(35%) scale(.4); opacity: 0; visibility: hidden; pointer-events: none; transition: transform .25s cubic-bezier(.16, 1, .3, 1), opacity .2s, visibility 0s .25s; }
+    body.desktop { background: #070b09 radial-gradient(120% 90% at 68% 28%, #1d5236 0%, #0f2b1e 42%, #070b09 100%); }
+    .taskbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      height: 48px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: rgb(22 28 25 / .82);
+      backdrop-filter: blur(24px) saturate(1.3);
+      border-top: 1px solid #2c3631;
+    }
+    body.desktop .taskbar { display: flex; }
+    .taskbar > button, .taskbar > a { position: relative; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 4px; color: #fff; }
+    .taskbar > button:hover, .taskbar > a:hover { background: rgb(255 255 255 / .08); }
+    .taskbar .codicon { font-size: 22px; color: #3ea6ff; }
+    .taskbar svg { width: 22px; height: 22px; fill: var(--blurple); }
+    .taskbar > button::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 6px; height: 3px; border-radius: 2px; background: #9aa39c; translate: -50% 0; opacity: 0; transition: width .2s cubic-bezier(.16, 1, .3, 1), background .2s; }
+    .taskbar > button.running::after { opacity: 1; }
+    .taskbar > button.focused::after { width: 16px; background: #3ea6ff; }
+    .clock { position: absolute; right: 14px; font-size: 12px; line-height: 1.35; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
 
     /* ---------- activity bar ---------- */
     .activity {
@@ -153,6 +200,8 @@
       color: var(--muted);
       white-space: nowrap;
     }
+    .side .view { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+    .side .view[hidden] { display: none; }
     .side h3 {
       display: flex;
       align-items: center;
@@ -163,9 +212,16 @@
       color: var(--ink);
       white-space: nowrap;
     }
+    .side h3 > button { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; text-align: left; font: inherit; letter-spacing: inherit; }
     .side h3.closed { margin-top: auto; border-top: 1px solid var(--border); color: var(--muted); }
-    .tree { list-style: none; overflow: auto; }
-    .tree li > * {
+    .side h3.closed ~ h3 { border-top: 1px solid var(--border); }
+    .side h3 .badge { margin-left: 6px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #2a4a36; color: var(--ink); font: 600 11px/18px var(--ui); text-align: center; }
+    .tree, .tree ul { list-style: none; }
+    .tree { overflow: auto; flex: none; }
+    .tree[hidden], .tree ul[hidden] { display: none; }
+    .tree .dec { margin-left: auto; padding-right: 12px; color: var(--gold); font-weight: 600; }
+    .tree .dim { color: var(--muted); font-size: 12px; margin-left: 6px; }
+    .tree li > button, .tree li > span {
       display: flex;
       align-items: center;
       gap: 6px;
@@ -184,6 +240,51 @@
     .fi-svg { color: var(--green); }
     .fi-dim { color: var(--dim); }
 
+    /* search, source control, run, extensions views */
+    .vpad { padding: 4px 12px 10px 20px; display: grid; gap: 8px; }
+    .field {
+      width: 100%;
+      min-height: 26px;
+      padding: 4px 8px;
+      background: #111614;
+      border: 1px solid #2c3631;
+      border-radius: 2px;
+      color: var(--ink);
+      font: 13px/1.4 var(--ui);
+      resize: vertical;
+    }
+    .field::placeholder { color: var(--dim); }
+    .field:focus { outline: 1px solid var(--gold); outline-offset: -1px; border-color: transparent; }
+    .vbtn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 26px;
+      padding: 4px 12px;
+      border-radius: 2px;
+      background: var(--blurple);
+      color: #fff;
+      font-size: 13px;
+    }
+    .vbtn:hover { background: var(--blurple-dark); }
+    .vbtn:disabled { background: #262f2b; color: var(--muted); cursor: default; }
+    .vbtn.sm { min-height: 22px; padding: 2px 8px; font-size: 12px; flex: none; }
+    .vnote { padding: 0 12px 0 20px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .results { list-style: none; padding-bottom: 12px; }
+    .results .file { display: flex; align-items: center; gap: 6px; height: 22px; padding-left: 12px; font-weight: 600; }
+    .results .file small { margin-left: 4px; color: var(--muted); font-weight: 400; }
+    .results button { display: block; width: 100%; padding: 2px 12px 2px 34px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 12px/18px var(--mono); color: var(--muted); }
+    .results button:hover { background: #18201c; color: var(--ink); }
+    .results mark { background: rgb(255 225 77 / .25); color: var(--ink); border-radius: 2px; }
+    .exts { list-style: none; }
+    .exts li { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 20px; }
+    .exts li:hover { background: #18201c; }
+    .exts div { flex: 1; min-width: 0; display: grid; }
+    .exts b { font-weight: 600; }
+    .exts span { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ext-ic { font-size: 28px !important; color: var(--gold); flex: none; }
+
     /* ---------- panes, tabs, breadcrumbs ---------- */
     .pane {
       display: flex;
@@ -193,8 +294,9 @@
       background: var(--editor);
     }
     #paneL { grid-area: edL; }
-    #paneR { grid-area: edR; display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); border-left: 1px solid var(--border); }
-    #paneR > .pane + .pane { border-top: 1px solid var(--border); }
+    #paneR { grid-area: edR; display: grid; grid-auto-rows: minmax(0, 1fr); border-left: 1px solid var(--border); }
+    #paneR > .pane:not([hidden]) ~ .pane:not([hidden]) { border-top: 1px solid var(--border); }
+    .pane[hidden], .tab[hidden] { display: none; }
     .tabs {
       display: flex;
       flex: none;
@@ -214,7 +316,8 @@
       white-space: nowrap;
       flex: none;
     }
-    .tab .codicon-close { font-size: 14px; opacity: 0; margin-left: 4px; }
+    .tab .codicon-close { font-size: 14px; opacity: 0; margin-left: 4px; padding: 2px; border-radius: 4px; cursor: pointer; }
+    .tab .codicon-close:hover { background: rgb(255 255 255 / .1); opacity: 1 !important; }
     .tab:hover .codicon-close, .tab[aria-selected="true"] .codicon-close { opacity: .7; }
     .tab[aria-selected="true"] {
       background: var(--editor);
@@ -236,19 +339,33 @@
     }
     .crumbs .codicon { font-size: 14px; }
     .body { position: relative; flex: 1; min-height: 0; display: flex; }
+    .crumbs[hidden] { display: none; }
+    /* empty editor group watermark */
+    .empty { flex: 1; display: grid; place-content: center; justify-items: center; gap: 28px; color: var(--dim); }
+    .empty[hidden] { display: none; }
+    .empty > .codicon { font-size: 120px; opacity: .14; color: var(--ink); }
+    .empty dl { display: grid; grid-template-columns: auto auto; gap: 8px 20px; font-size: 13px; }
+    .empty dt button { width: 100%; text-align: right; color: var(--muted); }
+    .empty dt button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+    .empty dd { color: var(--dim); }
+    kbd { display: inline-block; min-width: 18px; padding: 0 4px; border: 1px solid #333e39; border-bottom-width: 2px; border-radius: 3px; background: #1a201d; font: 11px/16px var(--ui); color: var(--muted); text-align: center; }
+    .plain .k, .plain .t, .plain .s, .plain .n, .plain .f, .plain .a, .plain .p { color: inherit; font-style: normal; }
+    .lens button { color: inherit; font: inherit; margin-right: 10px; }
+    .lens button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
     /* ---------- code editors ---------- */
     .editor {
       flex: 1;
       min-width: 0;
       overflow: auto;
-      padding-bottom: 40vh;
       overscroll-behavior: contain;
       font: var(--fs)/var(--lh) var(--mono);
       font-variant-ligatures: none;
       container-type: inline-size;
       tab-size: 4;
     }
+    /* scroll-past-end room; a spacer, not padding, so it can't force the editor taller than its pane */
+    .editor::after { content: ""; display: block; height: 40vh; }
     .editor[hidden] { display: none; }
     .editor:focus-visible { outline: none; }
     .line {
@@ -298,7 +415,7 @@
     .line--h1 .gut { align-self: baseline; }
     h1 {
       display: inline;
-      font: 800 clamp(26px, min(7.2cqi, 6.4svh), 64px)/1.02 var(--mono);
+      font: 700 clamp(26px, min(7.2cqi, 6.4svh), 64px)/1.02 var(--mono);
       letter-spacing: -.03em;
       color: var(--ink);
       text-wrap: balance;
@@ -368,9 +485,12 @@
       right: 12px;
       width: 64px;
       padding-top: 4px;
-      pointer-events: none;
       opacity: .55;
+      cursor: pointer;
     }
+    .minimap:hover { opacity: .8; }
+    .minimap .slider { position: absolute; left: -4px; right: -4px; top: 0; background: rgb(147 156 148 / .14); opacity: 0; transition: opacity .15s; pointer-events: none; }
+    .minimap:hover .slider { opacity: 1; }
     .minimap i { display: block; height: 2px; margin-bottom: 2px; border-radius: 1px; background: var(--muted); }
     .minimap i.k { background: var(--red); }
     .minimap i.s { background: var(--gold); }
@@ -425,8 +545,28 @@
       white-space: nowrap;
       overflow: hidden;
     }
-    .panel-head .on { color: var(--ink); box-shadow: inset 0 -1px var(--gold); padding: 9px 0 8px; }
-    .panel-head .tools { margin-left: auto; display: flex; gap: 12px; }
+    .panel-head [role="tab"] { color: inherit; letter-spacing: inherit; padding: 9px 0 8px; }
+    .panel-head [role="tab"]:hover { color: var(--ink); }
+    .panel-head [aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -1px var(--gold); }
+    .panel-head .tools { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+    .panel-head .tools button { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 4px; }
+    .panel-head .tools button:hover, .panel-head .tools [aria-pressed="true"] { background: rgb(255 255 255 / .08); color: var(--ink); }
+    .panel-head .tools [hidden] { display: none; }
+    .panel-head .shell { display: flex; align-items: center; gap: 4px; margin-right: 8px; letter-spacing: 0; font-size: 12px; }
+    .pbody { flex: 1; min-height: 0; display: flex; }
+    .pbody > [hidden] { display: none !important; }
+    .term2 { border-left: 1px solid var(--border); }
+    .pview { flex: 1; overflow: auto; padding: 6px 20px 12px; font-size: 13px; color: var(--muted); }
+    .pview .row { display: flex; align-items: center; gap: 6px; min-height: 22px; }
+    .pview .row .codicon { font-size: 14px; }
+    #outLog, #dbgLog { font: 12px/18px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    #outLog .lvl-warn, #dbgLog .err { color: var(--red); }
+    #outLog .ts { color: var(--dim); }
+    .pview[data-pv="debug"] { display: flex; flex-direction: column; }
+    #dbgLog { flex: 1; }
+    .repl { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--border); padding-top: 6px; font: 12px var(--mono); color: var(--green); }
+    .repl input { flex: 1; min-width: 0; background: none; border: 0; color: var(--ink); font: inherit; outline: none; }
+    .repl input::placeholder { color: var(--dim); }
     .term {
       flex: 1;
       overflow: auto;
@@ -438,6 +578,11 @@
     }
     .term .ps { color: var(--green); }
     .term .out { color: var(--muted); }
+    .term .pl { display: flex; }
+    .term .pl > span { flex: none; white-space: pre; }
+    .tin { flex: 1; min-width: 4ch; padding: 0; background: none; border: 0; outline: none; color: var(--ink); font: inherit; caret-color: var(--gold); }
+    .term .err { color: var(--red); }
+    .term .hi { color: var(--gold); }
     .term .caret { display: inline-block; width: .6em; height: 1.1em; vertical-align: -.2em; background: var(--ink); animation: blink 1.1s steps(1) infinite; }
 
     /* ---------- status bar ---------- */
@@ -451,9 +596,10 @@
       white-space: nowrap;
       overflow: hidden;
     }
-    .status > span { display: flex; align-items: center; gap: 4px; padding: 0 8px; height: 100%; }
+    .status > span, .status > button { display: flex; align-items: center; gap: 4px; padding: 0 8px; height: 100%; color: inherit; }
+    .status > button:hover { background: rgb(255 255 255 / .12); }
     .status .codicon { font-size: 14px; }
-    .status .mode { background: var(--gold-hot); color: #1a1600; font: 800 11px var(--mono); letter-spacing: .04em; padding: 0 10px; }
+    .status .mode { background: var(--gold-hot); color: #1a1600; font: 700 11px var(--mono); letter-spacing: .04em; padding: 0 10px; }
     .status .push { margin-left: auto; }
     .sb-join { display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 10px; color: #fff; text-decoration: none; font-weight: 600; background: rgb(255 255 255 / .12); }
     .sb-join:hover { background: rgb(255 255 255 / .22); }
@@ -470,6 +616,112 @@
     #sashRight { right: calc(var(--right) - 2px); bottom: calc(22px + var(--panel)); }
     #sashPanel { left: calc(48px + var(--side)); right: 0; bottom: calc(22px + var(--panel) - 2px); }
     .wb.side-hidden #sashSide { display: none; }
+    @media (min-width: 761px) {
+      .wb.right-hidden #paneR, .wb.right-hidden #sashRight { display: none; }
+      .wb.panel-hidden .panel, .wb.panel-hidden #sashPanel { display: none; }
+      .wb.right-hidden .grow { border-right: 0; }
+    }
+
+    /* ---------- menus, command palette, notifications, dialogs ---------- */
+    .ctx {
+      position: fixed;
+      z-index: 50;
+      min-width: 230px;
+      padding: 4px;
+      background: #1a201d;
+      border: 1px solid #303b36;
+      border-radius: 6px;
+      box-shadow: 0 8px 24px -6px rgb(0 0 0 / .7);
+      font-size: 13px;
+      color: var(--ink);
+    }
+    .ctx button { display: flex; align-items: center; width: 100%; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 4px; text-align: left; white-space: nowrap; }
+    .ctx button .codicon { width: 18px; font-size: 14px; flex: none; }
+    .ctx button:hover:not(:disabled), .ctx button:focus-visible { background: #24402f; outline: none; }
+    .ctx button:disabled { color: var(--dim); cursor: default; }
+    .ctx kbd, .ctx .key { margin-left: auto; padding-left: 28px; color: var(--muted); font: 12px var(--ui); border: 0; background: none; }
+    .ctx hr { border: 0; border-top: 1px solid #303b36; margin: 4px 6px; }
+    .ctx .note { padding: 6px 10px; max-width: 360px; white-space: normal; color: var(--muted); }
+    /* find widget (Ctrl+F) */
+    .find {
+      position: fixed;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 4px 4px 8px;
+      background: #1a201d;
+      border: 1px solid #303b36;
+      border-top: 0;
+      border-radius: 0 0 6px 6px;
+      box-shadow: 0 6px 16px -6px rgb(0 0 0 / .7);
+    }
+    .find input { width: 200px; height: 24px; padding: 0 6px; background: #111614; border: 1px solid #303b36; border-radius: 3px; color: var(--ink); font: 13px var(--ui); outline: none; }
+    .find input:focus { border-color: var(--gold); }
+    .find output { min-width: 76px; padding: 0 6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .find output.none { color: var(--red); }
+    .find button { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 4px; color: var(--muted); }
+    .find button:hover:not(:disabled) { background: rgb(255 255 255 / .08); color: var(--ink); }
+    .find button:disabled { opacity: .4; cursor: default; }
+    ::highlight(find) { background-color: rgb(255 225 77 / .22); }
+    ::highlight(find-cur) { background-color: rgb(255 140 50 / .55); color: #fff; }
+    .qp {
+      position: fixed;
+      z-index: 60;
+      top: 40px;
+      left: 50%;
+      translate: -50% 0;
+      width: min(600px, calc(100vw - 24px));
+      padding: 6px;
+      background: #1a201d;
+      border: 1px solid #303b36;
+      border-radius: 6px;
+      box-shadow: 0 12px 32px -8px rgb(0 0 0 / .8);
+    }
+    .qp input { width: 100%; height: 28px; padding: 0 8px; background: #111614; border: 1px solid var(--gold); border-radius: 3px; color: var(--ink); font: 13px var(--ui); outline: none; }
+    .qp ul { list-style: none; max-height: min(420px, 50svh); overflow: auto; margin-top: 6px; }
+    .qp li { display: flex; align-items: center; gap: 8px; min-height: 24px; padding: 2px 8px; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+    .qp li .codicon { font-size: 15px; flex: none; }
+    .qp li small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+    .qp li .key { margin-left: auto; padding-left: 16px; color: var(--muted); font-size: 12px; }
+    .qp li[aria-selected="true"] { background: #24402f; }
+    .qp li.hint { color: var(--muted); cursor: default; }
+    .toasts { position: fixed; right: 12px; bottom: 34px; z-index: 40; display: grid; gap: 8px; width: min(400px, calc(100vw - 24px)); }
+    body.desktop .toasts { bottom: 60px; }
+    .toast {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 8px 10px 12px;
+      background: #1a201d;
+      border: 1px solid #303b36;
+      border-radius: 6px;
+      box-shadow: 0 8px 24px -6px rgb(0 0 0 / .7);
+      font-size: 13px;
+      line-height: 1.45;
+      animation: toast-in .3s cubic-bezier(.16, 1, .3, 1);
+    }
+    .toast > .codicon { color: #3ea6ff; margin-top: 2px; flex: none; }
+    .toast > .codicon-warning { color: var(--gold); }
+    .toast > div { flex: 1; min-width: 0; }
+    .toast .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+    .toast .x { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 4px; color: var(--muted); }
+    .toast .x:hover { background: rgb(255 255 255 / .08); color: var(--ink); }
+    @keyframes toast-in { from { opacity: 0; translate: 0 8px; } }
+    .btn { min-width: 84px; padding: 5px 14px; border: 1px solid #39453f; border-radius: 4px; background: #262f2b; color: var(--ink); font-size: 13px; }
+    .btn:hover { background: #2f3a35; }
+    .btn.primary { background: var(--blurple); border-color: transparent; color: #fff; }
+    .btn.primary:hover { background: var(--blurple-dark); }
+    .dlg { margin: auto; width: min(460px, calc(100vw - 32px)); padding: 0; background: #1a201d; color: var(--ink); border: 1px solid #39453f; border-radius: 8px; box-shadow: 0 24px 60px -12px rgb(0 0 0 / .85); }
+    .dlg::backdrop { background: rgb(0 0 0 / .45); }
+    .dlg[open] { animation: dlg-in .2s cubic-bezier(.16, 1, .3, 1); }
+    @keyframes dlg-in { from { opacity: 0; scale: .96; } }
+    .dlg-body { display: flex; gap: 16px; padding: 22px 22px 20px; }
+    .dlg-body > .codicon { font-size: 32px; color: var(--gold); flex: none; }
+    .dlg-body > .codicon-vscode { color: #3ea6ff; }
+    .dlg h2 { font: 600 15px/1.35 var(--ui); margin-bottom: 6px; }
+    .dlg p { color: var(--muted); font-size: 13px; line-height: 1.5; white-space: pre-line; }
+    .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px; background: #151a18; border-top: 1px solid #262f2b; border-radius: 0 0 8px 8px; }
     body.dragging { cursor: col-resize; user-select: none; }
     body.dragging.rows { cursor: row-resize; }
 
@@ -505,7 +757,7 @@
         grid-template-rows: 35px 42px minmax(0, 1fr) 30px;
         grid-template-areas: "title" "mtabs" "main" "status";
       }
-      .activity, .sash, .title-tools, .lights { display: none !important; }
+      .activity, .sash, .title-tools, .caption { display: none !important; }
       .wb .side { display: none !important; }
       .titlebar { padding: 0 8px; }
       .command { max-width: none; }
@@ -516,10 +768,11 @@
       #paneL, #paneR, .panel { grid-area: main; display: none; border: 0; }
       #paneL .tabs, #paneR .tabs { display: none; }
       .wb[data-m="invite"] #paneL, .wb[data-m="cup"] #paneL { display: flex; }
-      .wb[data-m="svg"] #paneR, .wb[data-m="json"] #paneR { display: grid; grid-template-rows: minmax(0, 1fr); }
+      .wb[data-m="svg"] #paneR, .wb[data-m="json"] #paneR { display: grid; }
       .wb[data-m="svg"] #subJson, .wb[data-m="json"] #subSvg { display: none; }
       .wb[data-m="term"] .panel { display: flex; }
       .panel-head .extra, .panel-head .tools { display: none; }
+      .toasts { bottom: 40px; }
       .zone { margin-left: 12px; margin-right: 12px; }
       .lens { padding-left: calc(var(--gut) + 2ch); }
       .zone-body { padding: 14px; }
@@ -533,46 +786,105 @@
       .caret, .editor:focus .line.cur .code::before { animation: none; }
       .flash { animation: none; }
       .join { transition: background .15s; }
+      .wb, .wb.gone, .taskbar > button::after { transition: none; }
+      .toast, .dlg[open] { animation: none; }
     }
   </style>
 </head>
 <body>
   <div class="wb" id="wb" data-m="invite">
 
-    <header class="titlebar">
-      <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
-      <nav class="menu" aria-hidden="true"><span>File</span><span>Edit</span><span>Selection</span><span>View</span><span>Go</span><span>Run</span><span>Terminal</span><span>Help</span></nav>
-      <div class="command" aria-hidden="true"><i class="codicon codicon-search"></i> cup — dev@home</div>
-      <div class="title-tools" aria-hidden="true"><i class="codicon codicon-layout-sidebar-left"></i><i class="codicon codicon-layout-panel"></i><i class="codicon codicon-layout-sidebar-right-off"></i></div>
+    <header class="titlebar" id="titlebar">
+      <i class="codicon codicon-vscode app-icon" aria-hidden="true"></i>
+      <nav class="menu" aria-label="Menu bar">
+        <button data-menu="file" aria-haspopup="menu" aria-expanded="false">File</button><button data-menu="edit" aria-haspopup="menu" aria-expanded="false">Edit</button><button data-menu="selection" aria-haspopup="menu" aria-expanded="false">Selection</button><button data-menu="view" aria-haspopup="menu" aria-expanded="false">View</button><button data-menu="go" aria-haspopup="menu" aria-expanded="false">Go</button><button data-menu="run" aria-haspopup="menu" aria-expanded="false">Run</button><button data-menu="terminal" aria-haspopup="menu" aria-expanded="false">Terminal</button><button data-menu="help" aria-haspopup="menu" aria-expanded="false">Help</button>
+      </nav>
+      <button class="command" id="commandCenter" title="Search files (Ctrl+P)" aria-label="Search files and commands"><i class="codicon codicon-search"></i> cup — dev@home</button>
+      <div class="title-tools">
+        <button id="tglSide" title="Toggle Primary Side Bar (Ctrl+B)" aria-label="Toggle Primary Side Bar" aria-pressed="true"><i class="codicon codicon-layout-sidebar-left"></i></button>
+        <button id="tglPanel" title="Toggle Panel (Ctrl+J)" aria-label="Toggle Panel" aria-pressed="true"><i class="codicon codicon-layout-panel"></i></button>
+        <button id="tglRight" title="Toggle Secondary Editor Group" aria-label="Toggle Secondary Editor Group" aria-pressed="true"><i class="codicon codicon-layout-sidebar-right"></i></button>
+      </div>
+      <div class="caption">
+        <button id="winMin" title="Minimize" aria-label="Minimize"><i class="codicon codicon-chrome-minimize"></i></button>
+        <button id="winMax" title="Restore Down" aria-label="Restore Down"><i class="codicon codicon-chrome-restore"></i></button>
+        <button id="winClose" class="close" title="Close" aria-label="Close"><i class="codicon codicon-chrome-close"></i></button>
+      </div>
     </header>
 
     <nav class="activity" aria-label="Activity bar">
-      <button class="on" id="explorerBtn" aria-label="Toggle explorer" aria-expanded="true"><i class="codicon codicon-files"></i></button>
-      <span aria-hidden="true"><i class="codicon codicon-search"></i></span>
-      <span aria-hidden="true"><i class="codicon codicon-source-control"></i></span>
-      <span aria-hidden="true"><i class="codicon codicon-debug-alt"></i></span>
-      <span aria-hidden="true"><i class="codicon codicon-extensions"></i></span>
+      <button class="on" data-view="explorer" id="explorerBtn" title="Explorer (Ctrl+Shift+E)" aria-label="Explorer"><i class="codicon codicon-files"></i></button>
+      <button data-view="search" title="Search (Ctrl+Shift+F)" aria-label="Search"><i class="codicon codicon-search"></i></button>
+      <button data-view="scm" title="Source Control (Ctrl+Shift+G)" aria-label="Source Control"><i class="codicon codicon-source-control"></i></button>
+      <button data-view="run" title="Run and Debug (Ctrl+Shift+D)" aria-label="Run and Debug"><i class="codicon codicon-debug-alt"></i></button>
+      <button data-view="ext" title="Extensions (Ctrl+Shift+X)" aria-label="Extensions"><i class="codicon codicon-extensions"></i></button>
       <span class="spacer" aria-hidden="true"></span>
-      <span aria-hidden="true"><i class="codicon codicon-account"></i></span>
-      <span aria-hidden="true"><i class="codicon codicon-settings-gear"></i></span>
+      <button id="accountBtn" title="Accounts" aria-label="Accounts" aria-haspopup="menu" aria-expanded="false"><i class="codicon codicon-account"></i></button>
+      <button id="manageBtn" title="Manage" aria-label="Manage" aria-haspopup="menu" aria-expanded="false"><i class="codicon codicon-settings-gear"></i></button>
     </nav>
 
-    <aside class="side" id="side" aria-label="Explorer">
-      <h2>EXPLORER</h2>
-      <h3><i class="codicon codicon-chevron-down"></i> CUP</h3>
-      <ul class="tree">
-        <li><span class="inert"><i class="codicon codicon-chevron-right"></i> .github</span></li>
-        <li><span class="inert"><i class="codicon codicon-chevron-down"></i> backend</span></li>
-        <li style="--depth:2"><span class="inert"><i class="codicon codicon-file-code fi-dim"></i> StatusFetcher.java</span></li>
-        <li><span class="inert"><i class="codicon codicon-chevron-down"></i> src</span></li>
-        <li style="--depth:2"><button data-open="invite" class="on"><i class="codicon codicon-file-code fi-java"></i> Invite.java</button></li>
-        <li style="--depth:2"><button data-open="cup"><i class="codicon codicon-file-code fi-java"></i> CupMr.java</button></li>
-        <li><button data-open="svg"><i class="codicon codicon-file-media fi-svg"></i> espresso.svg</button></li>
-        <li><button data-open="json"><i class="codicon codicon-json fi-json"></i> status.json</button></li>
-        <li><button data-open="term"><i class="codicon codicon-terminal fi-dim"></i> run.sh</button></li>
-      </ul>
-      <h3 class="closed"><i class="codicon codicon-chevron-right"></i> OUTLINE</h3>
-      <h3><i class="codicon codicon-chevron-right"></i> TIMELINE</h3>
+    <aside class="side" id="side" aria-label="Primary side bar">
+      <h2 id="sideTitle">EXPLORER</h2>
+
+      <div class="view" data-view="explorer">
+        <h3><button data-sect="tree" aria-expanded="true"><i class="codicon codicon-chevron-down"></i> CUP</button></h3>
+        <ul class="tree" id="tree">
+          <li><button class="fold" data-fold aria-expanded="false"><i class="codicon codicon-chevron-right"></i> .github</button>
+            <ul hidden>
+              <li style="--depth:2"><button class="fold" data-fold aria-expanded="false"><i class="codicon codicon-chevron-right"></i> workflows</button>
+                <ul hidden><li style="--depth:3"><span class="inert"><i class="codicon codicon-file fi-dim"></i> pages.yml</span></li></ul>
+              </li>
+            </ul>
+          </li>
+          <li><button class="fold" data-fold aria-expanded="true"><i class="codicon codicon-chevron-down"></i> backend</button>
+            <ul><li style="--depth:2"><span class="inert"><i class="codicon codicon-file-code fi-dim"></i> StatusFetcher.java</span></li></ul>
+          </li>
+          <li><button class="fold" data-fold aria-expanded="true"><i class="codicon codicon-chevron-down"></i> src</button>
+            <ul>
+              <li style="--depth:2"><button data-open="invite" class="on"><i class="codicon codicon-file-code fi-java"></i> Invite.java</button></li>
+              <li style="--depth:2"><button data-open="cup"><i class="codicon codicon-file-code fi-java"></i> CupMr.java</button></li>
+            </ul>
+          </li>
+          <li><button data-open="svg"><i class="codicon codicon-file-media fi-svg"></i> espresso.svg</button></li>
+          <li><button data-open="json"><i class="codicon codicon-json fi-json"></i> status.json</button></li>
+          <li><button data-open="term"><i class="codicon codicon-terminal fi-dim"></i> run.sh</button></li>
+        </ul>
+        <h3 class="closed"><button data-sect="outline" aria-expanded="false"><i class="codicon codicon-chevron-right"></i> OUTLINE</button></h3>
+        <ul class="tree" id="outline" hidden></ul>
+        <h3><button data-sect="timeline" aria-expanded="false"><i class="codicon codicon-chevron-right"></i> TIMELINE</button></h3>
+        <ul class="tree" id="timeline" hidden><li><span class="inert">No timeline information yet.</span></li></ul>
+      </div>
+
+      <div class="view" data-view="search" hidden>
+        <div class="vpad"><input id="searchInput" class="field" type="search" placeholder="Search" aria-label="Search in files" autocomplete="off" spellcheck="false"></div>
+        <p class="vnote" id="searchNote">Searches Invite.java, CupMr.java and status.json.</p>
+        <ul class="results" id="searchResults"></ul>
+      </div>
+
+      <div class="view" data-view="scm" hidden>
+        <div class="vpad">
+          <textarea id="scmMsg" class="field" rows="1" placeholder="Message (Ctrl+Enter to commit on 'main')" aria-label="Commit message"></textarea>
+          <button class="vbtn" id="scmCommit"><i class="codicon codicon-check"></i> Commit</button>
+        </div>
+        <h3><button data-sect="scmList" aria-expanded="true"><i class="codicon codicon-chevron-down"></i> Changes</button><span class="badge" id="scmCount">1</span></h3>
+        <ul class="tree" id="scmList">
+          <li><button data-open="invite"><i class="codicon codicon-file-code fi-java"></i> Invite.java <span class="dim">src\dev\home</span><span class="dec">M</span></button></li>
+        </ul>
+      </div>
+
+      <div class="view" data-view="run" hidden>
+        <div class="vpad">
+          <button class="vbtn" id="runBtn"><i class="codicon codicon-play"></i> Run and Debug</button>
+        </div>
+        <p class="vnote">Runs Invite.java, which opens the dev@home voice chat in Discord. Shortcut: F5.</p>
+      </div>
+
+      <div class="view" data-view="ext" hidden>
+        <ul class="exts">
+          <li><i class="codicon codicon-coffee ext-ic"></i><div><b>Espresso Preview</b><span>Renders espresso.svg, steam included.</span></div><button class="vbtn sm" disabled>Installed</button></li>
+          <li><i class="codicon codicon-heart ext-ic"></i><div><b>Cup Mr. Pack</b><span>Every alias, one voice chat.</span></div><button class="vbtn sm" id="extInstall">Install</button></li>
+        </ul>
+      </div>
     </aside>
 
     <!-- phone only: every pane is a tab -->
@@ -588,11 +900,11 @@
     <!-- editor group 1 -->
     <main class="pane" id="paneL">
       <div class="tabs" role="tablist" aria-label="Editor group 1">
-        <button class="tab" role="tab" data-doc="invite" aria-selected="true"><i class="codicon codicon-file-code fi-java"></i> Invite.java <i class="codicon codicon-close"></i></button>
-        <button class="tab" role="tab" data-doc="cup" aria-selected="false"><i class="codicon codicon-file-code fi-java"></i> CupMr.java <i class="codicon codicon-close"></i></button>
+        <button class="tab" role="tab" data-doc="invite" aria-selected="true"><i class="codicon codicon-file-code fi-java"></i> Invite.java <i class="codicon codicon-close" data-close="invite" title="Close"></i></button>
+        <button class="tab" role="tab" data-doc="cup" aria-selected="false"><i class="codicon codicon-file-code fi-java"></i> CupMr.java <i class="codicon codicon-close" data-close="cup" title="Close"></i></button>
         <span class="grow"></span>
       </div>
-      <div class="crumbs" aria-hidden="true">src <i class="codicon codicon-chevron-right"></i> dev <i class="codicon codicon-chevron-right"></i> home <i class="codicon codicon-chevron-right"></i> <span id="crumbFile">Invite.java</span> <i class="codicon codicon-chevron-right"></i> <i class="codicon codicon-symbol-method"></i> <span id="crumbSym">main</span></div>
+      <div class="crumbs" id="crumbs" aria-hidden="true">src <i class="codicon codicon-chevron-right"></i> dev <i class="codicon codicon-chevron-right"></i> home <i class="codicon codicon-chevron-right"></i> <span id="crumbFile">Invite.java</span> <i class="codicon codicon-chevron-right"></i> <i class="codicon codicon-symbol-method"></i> <span id="crumbSym">main</span></div>
       <div class="body">
         <div class="editor" id="docInvite" tabindex="0" role="region" aria-label="Invite.java" data-cursor="14">
           <div class="line"><span class="gut"></span><span class="code"><span class="k">package</span> dev.home.lounge;</span></div>
@@ -608,7 +920,7 @@
           <div class="line"><span class="gut"></span><span class="code"></span></div>
           <div class="line"><span class="gut"></span><span class="code">    <span class="k">static final</span> <span class="t">VoiceChat</span> voiceChat = <span class="t">VoiceChat</span>.<span class="f">of</span>(<span class="s" id="chanStr">"Lounge 1"</span>);</span></div>
           <div class="line"><span class="gut"></span><span class="code"></span></div>
-          <div class="lens" aria-hidden="true"><span>Run</span><span>Debug</span></div>
+          <div class="lens"><button data-run="run">Run</button><button data-run="debug">Debug</button></div>
           <div class="line"><span class="gut"></span><span class="code">    <span class="k">public static void</span> <span class="f">main</span>(<span class="t">String</span>[] args) {</span></div>
           <div class="line"><span class="gut"></span><span class="code">        <span class="t">CupMr</span>.<span class="f">join</span>(voiceChat);</span></div>
 
@@ -635,14 +947,23 @@
         </div>
         <div class="editor" id="docCup" tabindex="0" role="region" aria-label="CupMr.java" data-cursor="5" hidden></div>
         <div class="minimap" id="minimap" aria-hidden="true"></div>
+        <div class="empty" id="paneEmpty" hidden>
+          <i class="codicon codicon-vscode" aria-hidden="true"></i>
+          <dl>
+            <dt><button data-cmd="palette">Show All Commands</button></dt><dd><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></dd>
+            <dt><button data-cmd="files">Go to File</button></dt><dd><kbd>Ctrl</kbd> + <kbd>P</kbd></dd>
+            <dt><button data-cmd="invite">Open Invite.java</button></dt><dd></dd>
+            <dt><button data-cmd="join">Join the Voice Chat</button></dt><dd><kbd>F5</kbd></dd>
+          </dl>
+        </div>
       </div>
     </main>
 
     <!-- editor group 2: image preview over status.json -->
     <div id="paneR">
       <section class="pane" id="subSvg" aria-label="espresso.svg">
-        <div class="tabs" aria-hidden="true">
-          <span class="tab" aria-selected="true"><i class="codicon codicon-file-media fi-svg"></i> espresso.svg <i class="codicon codicon-close"></i></span>
+        <div class="tabs">
+          <span class="tab" aria-selected="true"><i class="codicon codicon-file-media fi-svg"></i> espresso.svg <i class="codicon codicon-close" data-close="svg" role="button" tabindex="0" aria-label="Close espresso.svg" title="Close"></i></span>
           <span class="grow"></span>
         </div>
         <div class="body">
@@ -715,8 +1036,8 @@
         </div>
       </section>
       <section class="pane" id="subJson" aria-label="status.json">
-        <div class="tabs" aria-hidden="true">
-          <span class="tab" aria-selected="true"><i class="codicon codicon-json fi-json"></i> status.json <i class="codicon codicon-close"></i></span>
+        <div class="tabs">
+          <span class="tab" aria-selected="true"><i class="codicon codicon-json fi-json"></i> status.json <i class="codicon codicon-close" data-close="json" role="button" tabindex="0" aria-label="Close status.json" title="Close"></i></span>
           <span class="grow"></span>
         </div>
         <div class="body">
@@ -727,25 +1048,45 @@
       </section>
     </div>
 
-    <section class="panel" aria-label="Terminal">
-      <div class="panel-head">
-        <span class="extra">PROBLEMS</span><span class="extra">OUTPUT</span><span class="extra">DEBUG CONSOLE</span><span class="on">TERMINAL</span>
-        <span class="tools" aria-hidden="true"><i class="codicon codicon-add"></i><i class="codicon codicon-split-horizontal"></i><i class="codicon codicon-trash"></i><i class="codicon codicon-chevron-up"></i></span>
+    <section class="panel" aria-label="Panel">
+      <div class="panel-head" role="tablist" aria-label="Panel views">
+        <button class="extra" role="tab" data-pv="problems" aria-selected="false">PROBLEMS</button><button class="extra" role="tab" data-pv="output" aria-selected="false">OUTPUT</button><button class="extra" role="tab" data-pv="debug" aria-selected="false">DEBUG CONSOLE</button><button role="tab" data-pv="term" aria-selected="true">TERMINAL</button>
+        <span class="tools">
+          <span class="shell" data-for="term"><i class="codicon codicon-terminal-powershell"></i> pwsh</span>
+          <button id="termNew" data-for="term" title="New Terminal (Ctrl+Shift+`)" aria-label="New Terminal"><i class="codicon codicon-add"></i></button>
+          <button id="termSplit" data-for="term" title="Split Terminal" aria-label="Split Terminal" aria-pressed="false"><i class="codicon codicon-split-horizontal"></i></button>
+          <button id="termKill" data-for="term" title="Kill Terminal" aria-label="Kill Terminal"><i class="codicon codicon-trash"></i></button>
+          <button id="outClear" data-for="output" title="Clear Output" aria-label="Clear Output" hidden><i class="codicon codicon-clear-all"></i></button>
+          <button id="panelMax" title="Maximize Panel Size" aria-label="Maximize Panel Size" aria-pressed="false"><i class="codicon codicon-chevron-up"></i></button>
+          <button id="panelClose" title="Close Panel" aria-label="Close Panel"><i class="codicon codicon-close"></i></button>
+        </span>
       </div>
-      <div class="term" id="term" role="log" aria-label="Terminal output" aria-live="off"></div>
+      <div class="pbody">
+        <div class="term" id="term" role="log" aria-label="Terminal output" aria-live="off"></div>
+        <div class="term term2" id="term2" role="log" aria-label="Second terminal" hidden></div>
+        <div class="pview" data-pv="problems" hidden>
+          <div class="row"><i class="codicon codicon-check" aria-hidden="true"></i> No problems have been detected in the workspace. No excuses either.</div>
+        </div>
+        <div class="pview" data-pv="output" hidden><div id="outLog" role="log"></div></div>
+        <div class="pview" data-pv="debug" hidden>
+          <div id="dbgLog" role="log"></div>
+          <label class="repl"><span aria-hidden="true">&rsaquo;</span><input id="dbgIn" aria-label="Debug console input" placeholder="try cupMr.join()" autocomplete="off" spellcheck="false"></label>
+        </div>
+      </div>
     </section>
 
     <footer class="status" aria-label="Status bar">
       <span class="mode" id="sbMode">NORMAL</span>
-      <span class="mid"><i class="codicon codicon-git-branch"></i> main</span>
-      <span class="wide"><i class="codicon codicon-error"></i> 0 <i class="codicon codicon-warning"></i> 0 excuses</span>
+      <button class="mid" id="sbBranch" title="Source Control" aria-label="Source Control, branch main"><i class="codicon codicon-git-branch"></i> main</button>
+      <button class="wide" id="sbProblems" title="No Problems" aria-label="Problems: 0 errors, 0 excuses"><i class="codicon codicon-error"></i> 0 <i class="codicon codicon-warning"></i> 0 excuses</button>
       <span class="push" id="sbCount"></span>
-      <span id="sbPos">Ln 17, Col 9</span>
-      <span class="wide">Spaces: 4</span>
-      <span class="wide">UTF-8</span>
-      <span class="mid" id="sbLang">Java</span>
+      <button id="sbPos" title="Go to Line/Column (Ctrl+G)">Ln 17, Col 9</button>
+      <button class="wide" id="sbIndent" title="Select Indentation">Spaces: 4</button>
+      <button class="wide" id="sbEnc" title="Select Encoding">UTF-8</button>
+      <button class="wide" id="sbEol" title="Select End of Line Sequence">CRLF</button>
+      <button class="mid" id="sbLang" title="Select Language Mode">Java</button>
       <a class="sb-join" id="sbOnline" href="https://discord.gg/eUe8EKR2K" target="_blank" rel="noopener"><i class="dot"></i> <span>Join voice</span></a>
-      <span class="wide"><i class="codicon codicon-bell"></i></span>
+      <button class="wide" id="sbBell" title="Notifications" aria-label="Notifications" aria-haspopup="menu" aria-expanded="false"><i class="codicon codicon-bell"></i></button>
     </footer>
 
     <div class="sash sash-v" id="sashSide" role="separator" aria-orientation="vertical" aria-label="Resize explorer" tabindex="0"></div>
@@ -753,11 +1094,20 @@
     <div class="sash sash-h" id="sashPanel" role="separator" aria-orientation="horizontal" aria-label="Resize terminal" tabindex="0"></div>
   </div>
 
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <dialog class="dlg" id="dlg" aria-labelledby="dlgTitle"></dialog>
+  <nav class="taskbar" id="taskbar" aria-label="Taskbar">
+    <button id="tbCode" class="running focused" title="cup — dev@home" aria-label="Visual Studio Code: cup — dev@home"><i class="codicon codicon-vscode"></i></button>
+    <a id="tbDiscord" href="https://discord.gg/eUe8EKR2K" target="_blank" rel="noopener" title="Discord: join the voice chat" aria-label="Discord: join the voice chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1L18 21a19.8 19.8 0 0 0 6-3c.5-5.1-.8-9.6-3.7-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></a>
+    <div class="clock" id="clock" aria-hidden="true"></div>
+  </nav>
+
   <script>
     const $ = (s, el = document) => el.querySelector(s);
     const $$ = (s, el = document) => [...el.querySelectorAll(s)];
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const wb = $("#wb");
+    let windowed = false, hiddenAs = null; // window state: restored-down, and minimized/closed
 
     // ---------- the joke lines (one way per line to tell Cup Mr. to join) ----------
     const jokes = [
@@ -856,7 +1206,7 @@
       if (ed === active) {
         const indent = (lines[cur].lastElementChild.textContent.match(/^\s*/) || [""])[0].length;
         $("#sbPos").textContent = `Ln ${cur + 1}, Col ${indent + 1}`;
-        $("#sbLang").textContent = ed.id === "docJson" ? "JSON" : "Java";
+        $("#sbLang").textContent = ed.dataset.lang || (ed.id === "docJson" ? "JSON" : "Java");
       }
     }
     function moveTo(ed, i) {
@@ -868,6 +1218,7 @@
     function activate(ed) {
       active = ed;
       render(ed);
+      if (!$("#outline").hidden) drawOutline();
     }
 
     // vim motions: j/k, counts (5j), gg, G, plus arrow keys
@@ -892,7 +1243,7 @@
         else if (k === "k" || k === "ArrowUp") { moveTo(ed, cur - n); count = ""; }
         else if (k === "G") { moveTo(ed, count ? n - 1 : Infinity); count = ""; }
         else if (k === "g") { if (pendingG) { moveTo(ed, count ? n - 1 : 0); count = ""; pendingG = false; } else { pendingG = true; } }
-        else if (k === "Escape") { count = ""; pendingG = false; }
+        else if (k === "Escape") { count = ""; pendingG = false; if (findEl) findClose(); }
         else return;
         e.preventDefault();
         $("#sbCount").textContent = count + (pendingG ? "g" : "");
@@ -908,41 +1259,91 @@
     }).join("");
 
     // ---------- open files (group tabs, explorer, phone tabs) ----------
+    // (named reveal, not open: a global function called open would replace window.open)
+    const openDocs = new Set(["invite", "cup"]);
+    let curDoc = "invite";
     function showDoc(doc) {
+      openDocs.add(doc);
+      curDoc = doc;
       const ed = doc === "cup" ? $("#docCup") : $("#docInvite");
-      $("#docInvite").hidden = doc === "cup";
+      $("#docInvite").hidden = doc !== "invite";
       $("#docCup").hidden = doc !== "cup";
-      $("#minimap").hidden = doc === "cup";
-      $$("#paneL .tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.doc === doc));
+      $("#minimap").hidden = doc !== "invite";
+      $("#paneEmpty").hidden = true;
+      $("#crumbs").hidden = false;
+      $$("#paneL .tab").forEach((t) => {
+        if (t.dataset.doc === doc) t.hidden = false;
+        t.setAttribute("aria-selected", t.dataset.doc === doc);
+      });
       $("#crumbFile").textContent = doc === "cup" ? "CupMr.java" : "Invite.java";
       $("#crumbSym").textContent = doc === "cup" ? "beg" : "main";
       activate(ed);
       return ed;
     }
-    function open(what) {
+    function closeDoc(doc) {
+      if (!doc) return;
+      openDocs.delete(doc);
+      $(`#paneL .tab[data-doc="${doc}"]`).hidden = true;
+      if (curDoc !== doc) return;
+      const next = [...openDocs][0];
+      if (next) { showDoc(next); return; }
+      curDoc = null;
+      $("#docInvite").hidden = $("#docCup").hidden = $("#minimap").hidden = $("#crumbs").hidden = true;
+      $("#paneEmpty").hidden = false;
+    }
+    function cycleDoc(dir) {
+      const docs = ["invite", "cup"].filter((d) => openDocs.has(d));
+      if (docs.length) showDoc(docs[(docs.indexOf(curDoc) + dir + docs.length) % docs.length]).focus({ preventScroll: true });
+    }
+    // editor group 2: espresso.svg over status.json; closing both hides the group
+    function closeSub(which) {
+      $(which === "svg" ? "#subSvg" : "#subJson").hidden = true;
+      if ($("#subSvg").hidden && $("#subJson").hidden) { layout.rightOpen = false; fit(); }
+    }
+    function showSub(which) {
+      $(which === "svg" ? "#subSvg" : "#subJson").hidden = false;
+      if (!layout.rightOpen) { layout.rightOpen = true; fit(); }
+    }
+    function reveal(what) {
       wb.dataset.m = what;
       $$(".mtabs .tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.m === what));
-      $$(".tree button").forEach((b) => b.classList.toggle("on", b.dataset.open === what));
+      $$("#tree [data-open]").forEach((b) => b.classList.toggle("on", b.dataset.open === what));
       let target;
       if (what === "invite" || what === "cup") target = showDoc(what);
-      else if (what === "json") { target = $("#docJson"); activate(target); }
-      else target = what === "svg" ? $("#subSvg") : $(".panel");
+      else if (what === "json") { showSub("json"); target = $("#docJson"); activate(target); }
+      else if (what === "svg") { showSub("svg"); target = $("#subSvg"); }
+      else { showPanel("term"); target = $(".panel"); }
       const box = target.closest(".pane, .panel") || target;
       if (!reduceMotion) { box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); }
       return target;
     }
-    $$("#paneL .tab").forEach((t) => t.addEventListener("click", () => open(t.dataset.doc)));
-    $$(".mtabs .tab").forEach((t) => t.addEventListener("click", () => open(t.dataset.m)));
-    $$(".tree button").forEach((b) => b.addEventListener("click", () => {
-      const ed = open(b.dataset.open);
-      if (ed.classList.contains("editor")) ed.focus({ preventScroll: true });
+    function revealFocus(what) {
+      const t = reveal(what);
+      if (t.classList.contains("editor")) t.focus({ preventScroll: true });
+    }
+    $$("#paneL .tab").forEach((t) => {
+      t.addEventListener("click", (e) => {
+        if (e.target.dataset.close) { e.stopPropagation(); closeDoc(t.dataset.doc); }
+        else reveal(t.dataset.doc);
+      });
+      t.addEventListener("auxclick", (e) => { if (e.button === 1) closeDoc(t.dataset.doc); });
+      t.addEventListener("keydown", (e) => { if (e.key === "Delete") closeDoc(t.dataset.doc); });
+    });
+    $$("#paneR [data-close]").forEach((x) => {
+      x.addEventListener("click", () => closeSub(x.dataset.close));
+      x.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); closeSub(x.dataset.close); } });
+    });
+    $$(".mtabs .tab").forEach((t) => t.addEventListener("click", () => reveal(t.dataset.m)));
+    $$("#side [data-open]").forEach((b) => b.addEventListener("click", () => {
+      revealFocus(b.dataset.open);
       wb.classList.remove("side-overlay");
+      syncChrome();
     }));
 
     // ---------- layout: draggable sashes, and panes that re-fit when the window resizes ----------
     // Sizes are kept as proportions (sidebar in px, like VS Code), so a resized
     // window keeps the same arrangement instead of squashing one pane.
-    const layout = { side: 240, sideOpen: true, right: 0.34, panel: 0.2 };
+    const layout = { side: 240, sideOpen: true, view: "explorer", right: 0.34, rightOpen: true, panel: 0.2, panelOpen: true, panelMax: false };
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const modeOf = (w) => (w >= 1100 ? "desk" : w > 760 ? "tab" : "phone");
     let mode = "";
@@ -954,19 +1355,43 @@
         mode = m;
         wb.classList.remove("side-overlay");
         if (m === "phone" && !["invite", "cup", "svg", "json", "term"].includes(wb.dataset.m)) wb.dataset.m = "invite";
+        if (m === "phone" && (windowed || hiddenAs)) { windowed = false; hiddenAs = null; applyWin(); }
       }
       const side = m === "desk" && layout.sideOpen ? clamp(layout.side, 170, Math.min(420, w * 0.3)) : 0;
       wb.classList.toggle("side-hidden", m === "desk" && !layout.sideOpen);
       const editorsW = w - 48 - side;
       const minL = m === "desk" ? 380 : 320;
-      const right = clamp(layout.right * editorsW, 240, Math.max(240, editorsW - minL));
+      const right = layout.rightOpen ? clamp(layout.right * editorsW, 240, Math.max(240, editorsW - minL)) : 0;
       const work = h - 57;
-      const panel = clamp(layout.panel * work, 90, Math.max(90, work * 0.5));
+      const panel = !layout.panelOpen ? 0 : layout.panelMax ? work : clamp(layout.panel * work, 90, Math.max(90, work * 0.5));
+      wb.classList.toggle("right-hidden", !layout.rightOpen);
+      wb.classList.toggle("panel-hidden", !layout.panelOpen);
       wb.style.setProperty("--side", side + "px");
       wb.style.setProperty("--right", Math.round(right) + "px");
       wb.style.setProperty("--panel", Math.round(panel) + "px");
-      $("#explorerBtn").setAttribute("aria-expanded", m === "desk" ? layout.sideOpen : wb.classList.contains("side-overlay"));
-      $("#explorerBtn").classList.toggle("on", m === "desk" ? layout.sideOpen : wb.classList.contains("side-overlay"));
+      syncChrome();
+    }
+    // keep the toggle icons, activity bar and panel buttons in step with the layout
+    const sideShown = () => (mode === "desk" ? layout.sideOpen : wb.classList.contains("side-overlay"));
+    const setIcon = (btn, name) => { btn.firstElementChild.className = "codicon codicon-" + name; };
+    function syncChrome() {
+      const shown = sideShown();
+      $$(".activity [data-view]").forEach((b) => {
+        const on = shown && b.dataset.view === layout.view;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", on);
+      });
+      setIcon($("#tglSide"), shown ? "layout-sidebar-left" : "layout-sidebar-left-off");
+      setIcon($("#tglPanel"), layout.panelOpen ? "layout-panel" : "layout-panel-off");
+      setIcon($("#tglRight"), layout.rightOpen ? "layout-sidebar-right" : "layout-sidebar-right-off");
+      $("#tglSide").setAttribute("aria-pressed", shown);
+      $("#tglPanel").setAttribute("aria-pressed", layout.panelOpen);
+      $("#tglRight").setAttribute("aria-pressed", layout.rightOpen);
+      const max = $("#panelMax"), label = layout.panelMax ? "Restore Panel Size" : "Maximize Panel Size";
+      setIcon(max, layout.panelMax ? "chevron-down" : "chevron-up");
+      max.title = label;
+      max.setAttribute("aria-label", label);
+      max.setAttribute("aria-pressed", layout.panelMax);
     }
     new ResizeObserver(fit).observe(wb);
     fit();
@@ -991,19 +1416,14 @@
     }
     (document.fonts ? document.fonts.ready : Promise.resolve()).then(revealJoin);
 
-    $("#explorerBtn").addEventListener("click", () => {
-      if (mode === "desk") layout.sideOpen = !layout.sideOpen;
-      else wb.classList.toggle("side-overlay");
-      fit();
-    });
     document.addEventListener("pointerdown", (e) => {
-      if (wb.classList.contains("side-overlay") && !e.target.closest(".side, #explorerBtn")) { wb.classList.remove("side-overlay"); fit(); }
+      if (wb.classList.contains("side-overlay") && !e.target.closest(".side, .activity, .ctx, .qp, .dlg, .titlebar")) { wb.classList.remove("side-overlay"); fit(); }
     });
 
     const sashes = {
       sashSide:  { rows: false, set: (x, y, r) => { layout.side = x - r.left - 48; } },
       sashRight: { rows: false, set: (x, y, r) => { const ew = r.width - 48 - parseFloat(wb.style.getPropertyValue("--side")); layout.right = (r.right - x) / ew; } },
-      sashPanel: { rows: true,  set: (x, y, r) => { layout.panel = (r.bottom - 22 - y) / (r.height - 57); } },
+      sashPanel: { rows: true,  set: (x, y, r) => { layout.panelMax = false; layout.panel = (r.bottom - 22 - y) / (r.height - 57); } },
     };
     const defaults = { ...layout };
     Object.entries(sashes).forEach(([id, s]) => {
@@ -1043,29 +1463,49 @@
     });
 
     // ---------- terminal: prints the invite lines one by one ----------
-    (() => {
-      const term = $("#term");
-      const prompt = '<span class="ps">squad@dev-home</span>:<span class="t">~/cup</span>$ ';
-      term.innerHTML = `${prompt}java src/dev/home/Invite.java\n<span class="out">compiling invite… 0 errors, 0 excuses</span>\n`;
-      const caret = document.createElement("span");
-      caret.className = "caret";
-      const order = jokes.map((_, i) => jokes[(i * 11) % jokes.length]);
-      const print = (j) => term.insertAdjacentHTML("beforeend", `<span class="out">&gt;</span> ${highlight(j)}\n`);
-      if (reduceMotion) {
-        order.slice(0, 12).forEach(print);
-        term.append(caret);
-        return;
-      }
-      let i = 0;
-      term.append(caret);
-      setInterval(() => {
-        caret.remove();
-        print(order[i++ % order.length]);
-        while (term.childNodes.length > 400) term.firstChild.remove();
-        term.append(caret);
-        if (term.scrollHeight - term.scrollTop - term.clientHeight < 60) term.scrollTop = term.scrollHeight;
-      }, 1600);
-    })();
+    const PROMPT = '<span class="ps">PS</span> <span class="t">C:\\Users\\squad\\cup</span>&gt; ';
+    const T = { el: $("#term"), timer: 0, alive: false, i: 0 };
+    const caret = document.createElement("span");
+    caret.className = "caret";
+    const order = jokes.map((_, i) => jokes[(i * 11) % jokes.length]);
+    // once the visitor clicks in, the stream stops and a real prompt takes over
+    const pline = document.createElement("span");
+    pline.className = "pl";
+    pline.innerHTML = `<span>${PROMPT}</span>`;
+    const tin = document.createElement("input");
+    tin.className = "tin";
+    tin.spellcheck = false;
+    tin.autocomplete = "off";
+    tin.setAttribute("autocapitalize", "off");
+    tin.setAttribute("aria-label", "Terminal input. Type help for commands.");
+    pline.append(tin);
+    function termPrint(html, stick) {
+      const el = T.el, near = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+      const had = document.activeElement === tin;
+      caret.remove();
+      pline.remove();
+      el.insertAdjacentHTML("beforeend", html + "\n");
+      while (el.childNodes.length > 400) el.firstChild.remove();
+      el.append(T.live ? pline : caret);
+      if (had) tin.focus({ preventScroll: true });
+      if (near || stick) el.scrollTop = el.scrollHeight;
+    }
+    function termStart() {
+      clearInterval(T.timer);
+      T.alive = true;
+      T.live = false;
+      T.el.innerHTML = `${PROMPT}java src\\dev\\home\\Invite.java\n<span class="out">compiling invite… 0 errors, 0 excuses</span>\n`;
+      T.el.append(caret);
+      const joke = () => termPrint(`<span class="out">&gt;</span> ${highlight(order[T.i++ % order.length])}`);
+      if (reduceMotion) { for (let n = 0; n < 12; n++) joke(); return; }
+      T.timer = setInterval(joke, 1600);
+    }
+    function termRun(cmd, outs = []) {
+      if (!T.alive) termStart();
+      termPrint(PROMPT + esc(cmd), true);
+      outs.forEach((o) => termPrint(`<span class="out">${esc(o)}</span>`, true));
+    }
+    termStart();
 
     // ---------- status.json (written by backend/StatusFetcher.java on a schedule) ----------
     // If it's missing, the page still works with the hardcoded invite link.
@@ -1115,12 +1555,1064 @@
           $("#updated").textContent = " Counts updated " + ago + ".";
         }
         $("#server").hidden = false;
+        log(`status.json: ${s.server} · ${s.channel || "voice"} · ${s.online ?? "?"} online / ${s.members ?? "?"} members`);
+        if (s.updatedAt) {
+          const when = new Date(s.updatedAt);
+          $("#timeline").innerHTML = `<li><button id="tlJson"><i class="codicon codicon-circle-filled fi-json"></i> status.json fetched <span class="dim">${esc(when.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}</span></button></li>`;
+          $("#tlJson").addEventListener("click", () => revealFocus("json"));
+        }
       } catch {
+        log("status.json isn't available; using the hardcoded invite link", "warn");
         json.innerHTML = lineEl('<span class="c">// status.json isn\'t here right now.</span>') + lineEl('<span class="c">// The invite link still works.</span>');
         delete json.dataset.ind;
         render(json);
       }
     })();
+
+    // =====================================================================
+    // Everything clickable works. Menus, palette, notifications and dialogs
+    // are built here; every action funnels through the same few functions.
+    // =====================================================================
+    const inviteUrl = () => $("#join").href;
+    function join() {
+      window.open(inviteUrl(), "_blank", "noopener");
+      log(`opened ${inviteUrl()}`);
+    }
+    function runInvite(debug) {
+      join();
+      showPanel("term");
+      termRun(`java src\\dev\\home\\Invite.java${debug ? " --debug" : ""}`, [
+        `joining ${$("#zoneChan").textContent}…`,
+        "Discord opened in a new tab. See you in there, Cup Mr.",
+      ]);
+    }
+    function copyText(text, msg) {
+      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+        () => toast(msg),
+        () => toast(`Couldn't reach the clipboard. Here it is: ${text}`, { icon: "warning" })
+      );
+    }
+    const copyInvite = () => copyText(inviteUrl(), "Invite link copied to the clipboard.");
+
+    // ---------- output log ----------
+    function log(msg, lvl = "info") {
+      const d = new Date(), pad = (n, w = 2) => String(n).padStart(w, "0");
+      const ts = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
+      $("#outLog").insertAdjacentHTML("beforeend", `<div class="lvl-${lvl}"><span class="ts">${ts}</span> [${lvl}] ${esc(msg)}</div>`);
+    }
+
+    // ---------- notifications ----------
+    const notes = [];
+    const bellDot = () => setIcon($("#sbBell"), notes.length ? "bell-dot" : "bell");
+    function toast(msg, { icon = "info", actions = [] } = {}) {
+      notes.push(msg);
+      bellDot();
+      const t = document.createElement("div");
+      t.className = "toast";
+      t.innerHTML = `<i class="codicon codicon-${icon}" aria-hidden="true"></i><div><p></p><div class="acts"></div></div><button class="x" aria-label="Close notification"><i class="codicon codicon-close"></i></button>`;
+      $("p", t).textContent = msg;
+      const acts = $(".acts", t);
+      if (!actions.length) acts.remove();
+      let timer;
+      const dismiss = () => { clearTimeout(timer); t.remove(); };
+      const arm = () => { timer = setTimeout(dismiss, actions.length ? 10000 : 5000); };
+      actions.forEach((a) => {
+        const b = document.createElement("button");
+        b.className = "btn" + (a.primary ? " primary" : "");
+        b.textContent = a.label;
+        b.addEventListener("click", () => { dismiss(); a.run(); });
+        acts.append(b);
+      });
+      $(".x", t).addEventListener("click", dismiss);
+      t.addEventListener("pointerenter", () => clearTimeout(timer));
+      t.addEventListener("pointerleave", arm);
+      $("#toasts").append(t);
+      while ($("#toasts").children.length > 3) $("#toasts").firstElementChild.remove();
+      arm();
+    }
+
+    // ---------- dialogs (native <dialog>: focus trap and Esc for free) ----------
+    function ask({ icon = "warning", title, body, buttons }) {
+      closeMenu();
+      const d = $("#dlg");
+      d.innerHTML = `<div class="dlg-body"><i class="codicon codicon-${icon}" aria-hidden="true"></i><div><h2 id="dlgTitle"></h2><p></p></div></div><div class="dlg-foot"></div>`;
+      $("h2", d).textContent = title;
+      $("p", d).textContent = body;
+      buttons.forEach((b) => {
+        const el = document.createElement("button");
+        el.className = "btn" + (b.primary ? " primary" : "");
+        el.textContent = b.label;
+        el.addEventListener("click", () => { d.close(); b.run?.(); });
+        $(".dlg-foot", d).append(el);
+      });
+      d.showModal();
+      $(".btn.primary", d)?.focus();
+    }
+    function askClose() {
+      ask({
+        title: "Close without joining?",
+        body: "Cup Mr. still isn't in the voice chat. Join first, or close the window anyway.",
+        buttons: [
+          { label: "Join the Voice Chat", primary: true, run: join },
+          { label: "Close Anyway", run: () => { hiddenAs = "closed"; applyWin(); window.close(); } },
+          { label: "Cancel" },
+        ],
+      });
+    }
+    function about() {
+      const body = "Version: 1.0 (Cup Mr. edition)\nCommit: cupMr.join(voiceChat)\nOS: Windows_NT x64";
+      ask({ icon: "vscode", title: "cup — dev@home", body, buttons: [{ label: "Copy", run: () => copyText(body, "Copied.") }, { label: "OK", primary: true }] });
+    }
+    function showKeys() {
+      ask({
+        icon: "keyboard",
+        title: "Keyboard Shortcuts",
+        body: "j / k   move the cursor (5j moves five)\ngg / G   first / last line\nCtrl+P   go to file\nCtrl+Shift+P   all commands\nCtrl+G   go to line\nCtrl+B   side bar     Ctrl+J   panel\nF5   join the voice chat",
+        buttons: [{ label: "OK", primary: true }],
+      });
+    }
+
+    // ---------- context menus ----------
+    let menuEl = null, menuAnchor = null;
+    function closeMenu(refocus) {
+      if (!menuEl) return;
+      if (!menuEl.dataset.point) menuAnchor.setAttribute("aria-expanded", "false");
+      menuEl.remove();
+      menuEl = null;
+      if (refocus) menuAnchor.focus({ preventScroll: true });
+      menuAnchor = null;
+    }
+    function showMenu(anchor, items, place = "below") {
+      const same = menuAnchor === anchor;
+      closeMenu();
+      if (same) return;
+      const m = document.createElement("div");
+      m.className = "ctx";
+      m.setAttribute("role", "menu");
+      for (const it of items) {
+        if (it === "-") { m.append(document.createElement("hr")); continue; }
+        if (it.note) { const p = document.createElement("p"); p.className = "note"; p.textContent = it.note; m.append(p); continue; }
+        const b = document.createElement("button");
+        const checkable = "checked" in it;
+        b.setAttribute("role", checkable ? "menuitemcheckbox" : "menuitem");
+        if (checkable) b.setAttribute("aria-checked", it.checked);
+        b.disabled = !!it.disabled;
+        b.innerHTML = `<i class="codicon ${it.checked ? "codicon-check" : ""}" aria-hidden="true"></i><span></span>${it.key ? `<span class="key">${it.key}</span>` : ""}`;
+        b.children[1].textContent = it.label;
+        b.addEventListener("click", () => { closeMenu(); it.run?.(); });
+        m.append(b);
+      }
+      document.body.append(m);
+      menuEl = m;
+      menuAnchor = anchor;
+      const r = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+      let x = r.left, y = r.bottom + 2;
+      if (typeof place === "object") { x = place.x; y = place.y; m.dataset.point = 1; }
+      else anchor.setAttribute("aria-expanded", "true");
+      if (place === "right") { x = r.right + 2; y = r.bottom - h; }
+      if (place === "above") { x = r.right - w; y = r.top - h - 2; }
+      m.style.left = clamp(x, 4, innerWidth - w - 4) + "px";
+      m.style.top = clamp(y, 4, innerHeight - h - 4) + "px";
+      m.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+    }
+    document.addEventListener("pointerdown", (e) => {
+      if (menuEl && !menuEl.contains(e.target) && (menuEl.dataset.point || !menuAnchor.contains(e.target))) closeMenu();
+    });
+    // capture phase, so arrow keys drive the menu instead of the editor underneath
+    document.addEventListener("keydown", (e) => {
+      if (!menuEl) return;
+      const items = $$("button:not(:disabled)", menuEl);
+      const i = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown") items[(i + 1) % items.length]?.focus();
+      else if (e.key === "ArrowUp") items[(i - 1 + items.length) % items.length]?.focus();
+      else if (e.key === "Escape") closeMenu(true);
+      else if (e.key === "Tab") closeMenu();
+      else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && menuAnchor.dataset.menu) {
+        const bar = $$(".menu [data-menu]"), j = bar.indexOf(menuAnchor);
+        openBarMenu(bar[(j + (e.key === "ArrowRight" ? 1 : -1) + bar.length) % bar.length]);
+      } else return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+
+    // ---------- the menu bar ----------
+    const MENU_NAMES = { file: "File", edit: "Edit", selection: "Selection", view: "View", go: "Go", run: "Run", terminal: "Terminal", help: "Help" };
+    const MENUS = {
+      file: () => [
+        { label: "Open File…", key: "Ctrl+P", run: () => palette() },
+        "-",
+        { label: "Open Invite.java", run: () => revealFocus("invite") },
+        { label: "Open CupMr.java", run: () => revealFocus("cup") },
+        { label: "Open espresso.svg", run: () => reveal("svg") },
+        { label: "Open status.json", run: () => revealFocus("json") },
+        "-",
+        { label: "Close Editor", disabled: !curDoc, run: () => closeDoc(curDoc) },
+        "-",
+        { label: "Exit", run: askClose },
+      ],
+      edit: () => [
+        { label: "Copy Invite Link", run: copyInvite },
+        { label: "Copy Line", disabled: !curDoc, run: copyLine },
+        "-",
+        { label: "Find", key: "Ctrl+F", disabled: !curDoc && active.hidden, run: findOpen },
+        { label: "Find Next", key: "F3", disabled: !findEl, run: () => findStep(1) },
+        { label: "Find Previous", key: "Shift+F3", disabled: !findEl, run: () => findStep(-1) },
+        { label: "Find in Files", key: "Ctrl+Shift+F", disabled: mode === "phone", run: () => showView("search", false) },
+      ],
+      selection: () => [
+        { label: "Select All", key: "Ctrl+A", run: selectAll },
+        "-",
+        { label: "Go to First Line", key: "gg", run: () => { moveTo(active, 0); active.focus({ preventScroll: true }); } },
+        { label: "Go to Last Line", key: "G", run: () => { moveTo(active, Infinity); active.focus({ preventScroll: true }); } },
+      ],
+      view: () => [
+        { label: "Command Palette…", key: "Ctrl+Shift+P", run: () => palette(">") },
+        "-",
+        { label: "Explorer", key: "Ctrl+Shift+E", disabled: mode === "phone", run: () => showView("explorer", false) },
+        { label: "Search", key: "Ctrl+Shift+F", disabled: mode === "phone", run: () => showView("search", false) },
+        { label: "Source Control", key: "Ctrl+Shift+G", disabled: mode === "phone", run: () => showView("scm", false) },
+        { label: "Run", key: "Ctrl+Shift+D", disabled: mode === "phone", run: () => showView("run", false) },
+        { label: "Extensions", key: "Ctrl+Shift+X", disabled: mode === "phone", run: () => showView("ext", false) },
+        "-",
+        { label: "Problems", key: "Ctrl+Shift+M", run: () => showPanel("problems") },
+        { label: "Output", run: () => showPanel("output") },
+        { label: "Debug Console", run: () => showPanel("debug") },
+        { label: "Terminal", key: "Ctrl+`", run: () => showPanel("term") },
+        "-",
+        { label: "Primary Side Bar", key: "Ctrl+B", checked: sideShown(), disabled: mode === "phone", run: toggleSide },
+        { label: "Panel", key: "Ctrl+J", checked: layout.panelOpen, disabled: mode === "phone", run: () => togglePanel() },
+        { label: "Secondary Editor Group", checked: layout.rightOpen, disabled: mode === "phone", run: toggleRight },
+        "-",
+        { label: "Full Screen", key: "F11", checked: !!document.fullscreenElement, run: toggleFull },
+      ],
+      go: () => [
+        { label: "Go to File…", key: "Ctrl+P", run: () => palette() },
+        { label: "Go to Line/Column…", key: "Ctrl+G", run: () => palette(":") },
+        "-",
+        { label: "Next Editor", disabled: openDocs.size < 2, run: () => cycleDoc(1) },
+        { label: "Previous Editor", disabled: openDocs.size < 2, run: () => cycleDoc(-1) },
+      ],
+      run: () => [
+        { label: "Start Debugging", key: "F5", run: () => runInvite(true) },
+        { label: "Run Without Debugging", run: () => runInvite(false) },
+      ],
+      terminal: () => [
+        { label: "New Terminal", key: "Ctrl+Shift+`", run: newTerminal },
+        { label: "Split Terminal", disabled: mode === "phone", run: splitTerminal },
+        "-",
+        { label: "Clear Terminal", run: termClear },
+        { label: "Kill Terminal", disabled: !T.alive, run: termKill },
+      ],
+      help: () => [
+        { label: "Show All Commands", key: "Ctrl+Shift+P", run: () => palette(">") },
+        { label: "Keyboard Shortcuts", run: showKeys },
+        "-",
+        { label: "About", run: about },
+      ],
+    };
+    const openBarMenu = (btn) => { if (menuAnchor !== btn) showMenu(btn, MENUS[btn.dataset.menu]()); };
+    $$(".menu [data-menu]").forEach((btn) => {
+      btn.addEventListener("click", () => (menuAnchor === btn ? closeMenu() : openBarMenu(btn)));
+      // like a real menu bar: once one menu is open, hovering the others opens them
+      btn.addEventListener("pointerenter", () => { if (menuAnchor?.dataset.menu && menuAnchor !== btn) openBarMenu(btn); });
+    });
+    $("#accountBtn").addEventListener("click", (e) => showMenu(e.currentTarget, [
+      { label: "dev@home (Discord)", disabled: true },
+      "-",
+      { label: "Join the Voice Chat", run: join },
+      { label: "Copy Invite Link", run: copyInvite },
+    ], "right"));
+    $("#manageBtn").addEventListener("click", (e) => showMenu(e.currentTarget, [
+      { label: "Command Palette…", key: "Ctrl+Shift+P", run: () => palette(">") },
+      "-",
+      { label: "Keyboard Shortcuts", run: showKeys },
+      { label: "Color Theme: Portugal Dark", disabled: true },
+      "-",
+      { label: "Check for Updates…", run: () => toast("cup — dev@home is up to date. Cup Mr. still needs to join.", { actions: [{ label: "Join the Voice Chat", primary: true, run: join }] }) },
+    ], "right"));
+
+    function selectAll() {
+      const r = document.createRange();
+      r.selectNodeContents(active);
+      getSelection().removeAllRanges();
+      getSelection().addRange(r);
+    }
+    function toggleFull() {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen?.().catch(() => toast("Full screen isn't available here.", { icon: "warning" }));
+    }
+
+    // ---------- quick pick: command palette, go to file, go to line, status bar pickers ----------
+    let qp = null;
+    function quickPick({ value = "", placeholder = "", source }) {
+      qp?.close(false);
+      closeMenu();
+      const back = document.activeElement;
+      const box = document.createElement("div");
+      box.className = "qp";
+      box.setAttribute("role", "dialog");
+      box.setAttribute("aria-label", placeholder || "Command palette");
+      box.innerHTML = `<input type="text" role="combobox" aria-expanded="true" aria-controls="qpList" aria-autocomplete="list" autocomplete="off" spellcheck="false"><ul id="qpList" role="listbox"></ul>`;
+      const input = $("input", box), list = $("ul", box);
+      input.placeholder = placeholder;
+      input.value = value;
+      let items = [], sel = 0;
+      const mark = () => {
+        [...list.children].forEach((li, i) => li.setAttribute("aria-selected", i === sel));
+        input.setAttribute("aria-activedescendant", items.length ? "qp" + sel : "");
+        list.children[sel]?.scrollIntoView({ block: "nearest" });
+      };
+      const draw = () => {
+        items = source(input.value);
+        sel = clamp(sel, 0, Math.max(0, items.length - 1));
+        list.innerHTML = "";
+        items.forEach((it, i) => {
+          const li = document.createElement("li");
+          li.id = "qp" + i;
+          li.setAttribute("role", "option");
+          if (!it.run && it.fill == null) li.className = "hint";
+          li.innerHTML = `${it.icon ? `<i class="codicon ${it.icon}" aria-hidden="true"></i>` : ""}<span></span>${it.detail ? "<small></small>" : ""}${it.key ? `<span class="key">${esc(it.key)}</span>` : ""}`;
+          $("span", li).textContent = it.label;
+          if (it.detail) $("small", li).textContent = it.detail;
+          li.addEventListener("pointerdown", (e) => e.preventDefault());
+          li.addEventListener("click", () => pick(i));
+          li.addEventListener("pointermove", () => { if (sel !== i) { sel = i; mark(); } });
+          list.append(li);
+        });
+        mark();
+      };
+      const pick = (i) => {
+        const it = items[i];
+        if (!it) return;
+        if (it.fill != null) { input.value = it.fill; sel = 0; draw(); return; }
+        if (!it.run) return;
+        close(true);
+        it.run();
+      };
+      const outside = (e) => { if (!box.contains(e.target)) close(false); };
+      const close = (refocus) => {
+        box.remove();
+        qp = null;
+        document.removeEventListener("pointerdown", outside, true);
+        if (refocus && back?.isConnected) back.focus({ preventScroll: true });
+      };
+      input.addEventListener("input", () => { sel = 0; draw(); });
+      input.addEventListener("keydown", (e) => {
+        const n = Math.max(1, items.length);
+        if (e.key === "ArrowDown") { sel = (sel + 1) % n; mark(); }
+        else if (e.key === "ArrowUp") { sel = (sel - 1 + n) % n; mark(); }
+        else if (e.key === "Enter") pick(sel);
+        else if (e.key === "Escape") close(true);
+        else return;
+        e.preventDefault();
+      });
+      document.body.append(box);
+      document.addEventListener("pointerdown", outside, true);
+      qp = { close };
+      draw();
+      input.focus();
+    }
+    const FILES = [
+      { label: "Invite.java", detail: "src\\dev\\home", icon: "codicon-file-code fi-java", run: () => revealFocus("invite") },
+      { label: "CupMr.java", detail: "src\\dev\\home", icon: "codicon-file-code fi-java", run: () => revealFocus("cup") },
+      { label: "espresso.svg", detail: "cup", icon: "codicon-file-media fi-svg", run: () => reveal("svg") },
+      { label: "status.json", detail: "cup", icon: "codicon-json fi-json", run: () => revealFocus("json") },
+      { label: "run.sh", detail: "cup", icon: "codicon-terminal fi-dim", run: () => reveal("term") },
+    ];
+    function commands() {
+      const seen = new Set();
+      return Object.entries(MENUS)
+        .flatMap(([k, f]) => f().filter((x) => x.run && !x.disabled).map((x) => ({ ...x, label: `${MENU_NAMES[k]}: ${x.label}` })))
+        .filter((c) => !seen.has(c.label) && seen.add(c.label));
+    }
+    function paletteSource(q) {
+      if (q.startsWith(">")) {
+        const t = q.slice(1).trim().toLowerCase();
+        const found = commands().filter((c) => c.label.toLowerCase().includes(t));
+        return found.length ? found : [{ label: "No matching commands" }];
+      }
+      if (q.startsWith(":")) {
+        const ed = active, total = $$(".line", ed).length, n = parseInt(q.slice(1), 10);
+        if (!n) return [{ label: `Current line: ${(+ed.dataset.cursor || 0) + 1}. Type a line number between 1 and ${total} to go there.` }];
+        return [{ label: `Go to line ${Math.min(n, total)}`, detail: ed.getAttribute("aria-label"), icon: "codicon-arrow-right", run: () => { moveTo(ed, n - 1); ed.focus({ preventScroll: true }); } }];
+      }
+      const t = q.trim().toLowerCase();
+      const files = FILES.filter((f) => f.label.toLowerCase().includes(t));
+      if (t) return files.length ? files : [{ label: "No matching files" }];
+      return [...files, { label: "Show and Run Commands", key: ">", icon: "codicon-chevron-right", fill: ">" }, { label: "Go to Line/Column", key: ":", icon: "codicon-chevron-right", fill: ":" }];
+    }
+    const palette = (prefix = "") => quickPick({ value: prefix, placeholder: "Go to file (> for commands, : for a line)", source: paletteSource });
+    function pickFrom(placeholder, options, current, onPick) {
+      quickPick({
+        placeholder,
+        source: (q) => options
+          .filter((o) => o.toLowerCase().includes(q.trim().toLowerCase()))
+          .map((o) => ({ label: o, icon: o === current ? "codicon-check" : "codicon-blank", run: () => onPick(o) })),
+      });
+    }
+
+    // ---------- title bar ----------
+    $("#commandCenter").addEventListener("click", () => palette());
+    function toggleSide() {
+      if (mode === "desk") layout.sideOpen = !layout.sideOpen;
+      else if (mode === "tab") wb.classList.toggle("side-overlay");
+      fit();
+    }
+    function togglePanel(force) {
+      layout.panelOpen = force ?? !layout.panelOpen;
+      if (!layout.panelOpen) layout.panelMax = false;
+      else if (curPv === "term" && !T.alive) termStart();
+      fit();
+    }
+    function toggleRight() {
+      layout.rightOpen = !layout.rightOpen;
+      if (layout.rightOpen && $("#subSvg").hidden && $("#subJson").hidden) $("#subSvg").hidden = $("#subJson").hidden = false;
+      fit();
+    }
+    $("#tglSide").addEventListener("click", toggleSide);
+    $("#tglPanel").addEventListener("click", () => togglePanel());
+    $("#tglRight").addEventListener("click", toggleRight);
+
+    // ---------- the window: minimize, restore down / maximize, close, drag ----------
+    function applyWin() {
+      document.body.classList.toggle("desktop", windowed || !!hiddenAs);
+      wb.classList.toggle("windowed", windowed);
+      wb.classList.toggle("gone", !!hiddenAs);
+      wb.inert = !!hiddenAs;
+      const mx = $("#winMax"), label = windowed ? "Maximize" : "Restore Down";
+      setIcon(mx, windowed ? "chrome-maximize" : "chrome-restore");
+      mx.title = label;
+      mx.setAttribute("aria-label", label);
+      $("#tbCode").classList.toggle("running", hiddenAs !== "closed");
+      $("#tbCode").classList.toggle("focused", !hiddenAs);
+      closeMenu();
+    }
+    function setWindowed(on) {
+      windowed = on;
+      if (!on) { wb.style.removeProperty("--wx"); wb.style.removeProperty("--wy"); }
+      applyWin();
+    }
+    $("#winMin").addEventListener("click", () => { hiddenAs = "min"; applyWin(); $("#tbCode").focus(); });
+    $("#winMax").addEventListener("click", () => setWindowed(!windowed));
+    $("#winClose").addEventListener("click", askClose);
+    $("#tbCode").addEventListener("click", () => {
+      hiddenAs = hiddenAs ? null : "min";
+      applyWin();
+    });
+    $("#titlebar").addEventListener("dblclick", (e) => {
+      if (!e.target.closest("button") && mode !== "phone") setWindowed(!windowed);
+    });
+    // drag the restored-down window by its title bar; drop it on the top edge to maximize
+    $("#titlebar").addEventListener("pointerdown", (e) => {
+      if (!windowed || e.button !== 0 || e.target.closest("button")) return;
+      const bar = e.currentTarget, sx = e.clientX, sy = e.clientY;
+      const ox = parseFloat(wb.style.getPropertyValue("--wx")) || 0, oy = parseFloat(wb.style.getPropertyValue("--wy")) || 0;
+      const r0 = wb.getBoundingClientRect();
+      bar.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        const dx = clamp(ev.clientX - sx, 120 - r0.right, innerWidth - 120 - r0.left);
+        const dy = clamp(ev.clientY - sy, -r0.top, innerHeight - 48 - 35 - r0.top);
+        wb.style.setProperty("--wx", ox + dx + "px");
+        wb.style.setProperty("--wy", oy + dy + "px");
+      };
+      const up = (ev) => {
+        bar.removeEventListener("pointermove", move);
+        bar.removeEventListener("pointerup", up);
+        if (ev.clientY <= 2) setWindowed(false);
+      };
+      bar.addEventListener("pointermove", move);
+      bar.addEventListener("pointerup", up);
+    });
+    function tick() {
+      const d = new Date();
+      $("#clock").innerHTML = `${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}<br>${d.toLocaleDateString("en-US")}`;
+    }
+    tick();
+    setInterval(tick, 15000);
+
+    // ---------- activity bar + side bar views ----------
+    const VIEW_TITLES = { explorer: "EXPLORER", search: "SEARCH", scm: "SOURCE CONTROL", run: "RUN AND DEBUG", ext: "EXTENSIONS" };
+    function showView(v, toggle = true) {
+      if (mode === "phone") return false;
+      if (toggle && sideShown() && layout.view === v) {
+        if (mode === "desk") layout.sideOpen = false;
+        else wb.classList.remove("side-overlay");
+      } else {
+        layout.view = v;
+        if (mode === "desk") layout.sideOpen = true;
+        else wb.classList.add("side-overlay");
+        $$("#side .view").forEach((el) => (el.hidden = el.dataset.view !== v));
+        $("#sideTitle").textContent = VIEW_TITLES[v];
+        if (v === "search") requestAnimationFrame(() => $("#searchInput").focus());
+      }
+      fit();
+      return true;
+    }
+    $$(".activity [data-view]").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
+
+    // explorer: folders, sections, outline
+    const setOpen = (btn, el, on) => {
+      el.hidden = !on;
+      btn.setAttribute("aria-expanded", on);
+      btn.firstElementChild.className = "codicon codicon-chevron-" + (on ? "down" : "right");
+    };
+    $$("#side [data-fold]").forEach((b) => b.addEventListener("click", () => setOpen(b, b.nextElementSibling, b.nextElementSibling.hidden)));
+    $$("#side [data-sect]").forEach((b) => b.addEventListener("click", () => {
+      const el = document.getElementById(b.dataset.sect);
+      setOpen(b, el, el.hidden);
+      if (b.dataset.sect === "outline" && !el.hidden) drawOutline();
+    }));
+    function drawOutline() {
+      const ed = active, items = [];
+      $$(".line", ed).forEach((ln, i) => {
+        const t = ln.lastElementChild.textContent, tt = t.trim(); // code only, not the gutter number
+        if (/^(\/\/|\/\*|\*)/.test(tt)) return;
+        let m;
+        if ((m = t.match(/\b(?:class|record|enum)\s+(\w+)/))) items.push(["symbol-class", m[1], i]);
+        else if (!/\bnew\b/.test(t) && (m = t.match(/^\s*(?:(?:public|private|static|final)\s+)*[\w<>[\]]+\s+(\w+)\s*\(/))) items.push(["symbol-method", m[1], i]);
+        else if ((m = t.match(/^\s*(?:(?:public|private|static|final)\s+)+[\w<>]+\s+(\w+)\s*=/))) items.push(["symbol-field", m[1], i]);
+        else if (ed.id === "docJson" && (m = t.match(/^\s*"(\w+)":/))) items.push(["symbol-key", m[1], i]);
+      });
+      $("#outline").innerHTML = items.length
+        ? items.map(([ic, name, i]) => `<li style="--depth:2"><button data-line="${i}"><i class="codicon codicon-${ic}"></i> ${esc(name)}</button></li>`).join("")
+        : `<li><span class="inert">No symbols in ${esc(ed.getAttribute("aria-label"))}.</span></li>`;
+    }
+    $("#outline").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-line]");
+      if (b) { moveTo(active, +b.dataset.line); active.focus({ preventScroll: true }); }
+    });
+
+    // search across the three text files
+    const SEARCHABLE = [["docInvite", "Invite.java", "invite", "codicon-file-code fi-java"], ["docCup", "CupMr.java", "cup", "codicon-file-code fi-java"], ["docJson", "status.json", "json", "codicon-json fi-json"]];
+    $("#searchInput").addEventListener("input", (e) => {
+      const q = e.target.value.trim(), res = $("#searchResults");
+      if (!q) { res.innerHTML = ""; $("#searchNote").textContent = "Searches Invite.java, CupMr.java and status.json."; return; }
+      const ql = q.toLowerCase();
+      let total = 0, files = 0, html = "";
+      for (const [id, name, doc, icon] of SEARCHABLE) {
+        const hits = [];
+        $$(".line", document.getElementById(id)).forEach((ln, i) => {
+          const t = ln.lastElementChild.textContent, at = t.toLowerCase().indexOf(ql);
+          if (at >= 0) hits.push([i, t, at]);
+        });
+        if (!hits.length) continue;
+        files++;
+        total += hits.length;
+        html += `<li class="file"><i class="codicon ${icon}" aria-hidden="true"></i> ${name} <small>${hits.length}</small></li>`;
+        html += hits.map(([i, t, at]) => {
+          const lead = t.match(/^\s*/)[0].length, from = Math.max(lead, at - 10);
+          return `<li><button data-doc="${doc}" data-line="${i}">${from > lead ? "…" : ""}${esc(t.slice(from, at))}<mark>${esc(t.slice(at, at + q.length))}</mark>${esc(t.slice(at + q.length))}</button></li>`;
+        }).join("");
+      }
+      $("#searchNote").textContent = total ? `${total} result${total > 1 ? "s" : ""} in ${files} file${files > 1 ? "s" : ""}` : "No results found.";
+      res.innerHTML = html;
+    });
+    $("#searchResults").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const ed = reveal(b.dataset.doc);
+      moveTo(ed, +b.dataset.line);
+      ed.focus({ preventScroll: true });
+    });
+
+    // source control
+    // fromShell: typed in the terminal, which already echoed the command; returns the output lines
+    function commit(fromShell) {
+      const box = $("#scmMsg"), msg = box.value.trim();
+      if ($("#scmCount").textContent === "0") { if (fromShell) return ["On branch main", "nothing to commit, working tree clean"]; toast("There are no changes to commit."); return; }
+      if (!msg) { box.focus(); toast("Type a commit message first.", { icon: "warning" }); return; }
+      const hash = Math.random().toString(16).slice(2, 9);
+      const out = [`[main ${hash}] ${msg}`, " 1 file changed, 1 insertion(+)"];
+      if (!fromShell) { showPanel("term"); termRun(`git commit -am "${msg}"`, out); }
+      log(`git: committed ${hash} on main`);
+      box.value = "";
+      $("#scmList").innerHTML = `<li><span class="inert">No changes.</span></li>`;
+      $("#scmCount").textContent = "0";
+      return out;
+    }
+    $("#scmCommit").addEventListener("click", () => commit());
+    $("#scmMsg").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); commit(); } });
+
+    // run and debug, codelens
+    $("#runBtn").addEventListener("click", () => runInvite(true));
+    $$("[data-run]").forEach((b) => b.addEventListener("click", () => runInvite(b.dataset.run === "debug")));
+
+    // extensions
+    $("#extInstall").addEventListener("click", (e) => {
+      const b = e.currentTarget;
+      b.disabled = true;
+      b.textContent = "Installing…";
+      setTimeout(() => {
+        b.textContent = "Installed";
+        log("extensions: installed Cup Mr. Pack");
+        toast("Cup Mr. Pack is installed. It works best with Cup Mr. in the voice chat.", { actions: [{ label: "Join the Voice Chat", primary: true, run: join }] });
+      }, 700);
+    });
+
+    // empty editor group watermark
+    $$("#paneEmpty [data-cmd]").forEach((b) => b.addEventListener("click", () => ({
+      palette: () => palette(">"), files: () => palette(), invite: () => revealFocus("invite"), join,
+    })[b.dataset.cmd]()));
+
+    // ---------- panel: problems, output, debug console, terminal ----------
+    let curPv = "term";
+    function showPanel(pv) {
+      curPv = pv;
+      if (mode === "phone") {
+        wb.dataset.m = "term";
+        $$(".mtabs .tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.m === "term"));
+      }
+      layout.panelOpen = true;
+      $$(".panel-head [data-pv]").forEach((t) => t.setAttribute("aria-selected", t.dataset.pv === pv));
+      $$(".pbody .pview").forEach((v) => (v.hidden = v.dataset.pv !== pv));
+      $("#term").hidden = pv !== "term";
+      $("#term2").hidden = pv !== "term" || $("#termSplit").getAttribute("aria-pressed") !== "true";
+      $$(".panel-head [data-for]").forEach((x) => (x.hidden = x.dataset.for !== pv));
+      if (pv === "term" && !T.alive) termStart();
+      if (pv === "debug") requestAnimationFrame(() => $("#dbgIn").focus());
+      fit();
+    }
+    function newTerminal() {
+      showPanel("term");
+      termStart();
+    }
+    function splitTerminal() {
+      showPanel("term");
+      const on = $("#termSplit").getAttribute("aria-pressed") !== "true";
+      $("#termSplit").setAttribute("aria-pressed", on);
+      const t2 = $("#term2");
+      t2.hidden = !on;
+      if (on) t2.innerHTML = PROMPT + '<span class="caret"></span>';
+    }
+    function termKill() {
+      clearInterval(T.timer);
+      T.alive = T.live = false;
+      T.el.textContent = "";
+      $("#term2").hidden = true;
+      $("#termSplit").setAttribute("aria-pressed", "false");
+      togglePanel(false);
+    }
+    $$(".panel-head [data-pv]").forEach((t) => t.addEventListener("click", () => showPanel(t.dataset.pv)));
+    $("#termNew").addEventListener("click", newTerminal);
+    $("#termSplit").addEventListener("click", splitTerminal);
+    $("#termKill").addEventListener("click", termKill);
+    $("#outClear").addEventListener("click", () => ($("#outLog").textContent = ""));
+    $("#panelMax").addEventListener("click", () => { layout.panelMax = !layout.panelMax; fit(); });
+    $("#panelClose").addEventListener("click", () => togglePanel(false));
+    $("#dbgIn").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      const v = e.target.value.trim(), out = $("#dbgLog");
+      e.target.value = "";
+      if (!v) return;
+      const say = (html, cls = "") => out.insertAdjacentHTML("beforeend", `<div class="${cls}">${html}</div>`);
+      say(`› ${esc(v)}`);
+      if (/join/i.test(v)) { say("true  // opening Discord…"); join(); }
+      else if (/^(cupmr|cup|bazicshotz|beef_as_)\b/i.test(v)) say(`CupMr { aliases: ["BazicShotz", "beef_as_", "Cup Mister"], seat: "saved" }`);
+      else say(`Uncaught ReferenceError: ${esc(v)} is not defined. Try cupMr.join()`, "err");
+      out.parentElement.scrollTop = out.parentElement.scrollHeight;
+    });
+
+    // ---------- status bar ----------
+    $("#sbBranch").addEventListener("click", () => showView("scm", false));
+    $("#sbProblems").addEventListener("click", () => showPanel("problems"));
+    $("#sbPos").addEventListener("click", () => palette(":"));
+    const relabel = (id) => (o) => { $(id).textContent = o; };
+    $("#sbIndent").addEventListener("click", () => pickFrom("Select indentation", ["Spaces: 2", "Spaces: 4", "Tab Size: 4"], $("#sbIndent").textContent, relabel("#sbIndent")));
+    $("#sbEnc").addEventListener("click", () => pickFrom("Select file encoding", ["UTF-8", "UTF-8 with BOM", "UTF-16 LE", "Windows 1252"], $("#sbEnc").textContent, relabel("#sbEnc")));
+    $("#sbEol").addEventListener("click", () => pickFrom("Select end of line sequence", ["LF", "CRLF"], $("#sbEol").textContent, relabel("#sbEol")));
+    $("#sbLang").addEventListener("click", () => pickFrom("Select language mode", ["Java", "JSON", "Plain Text"], $("#sbLang").textContent, (o) => {
+      active.dataset.lang = o;
+      active.classList.toggle("plain", o === "Plain Text");
+      render(active);
+    }));
+    $("#sbBell").addEventListener("click", (e) => showMenu(e.currentTarget, notes.length
+      ? [...notes.slice(-6).reverse().map((n) => ({ note: n })), "-", { label: "Clear All Notifications", run: () => { notes.length = 0; bellDot(); } }]
+      : [{ note: "No new notifications" }], "above"));
+
+    // ---------- the terminal takes typing: a small PowerShell ----------
+    const FILE_PATHS = { "invite.java": "src\\dev\\home\\Invite.java", "cupmr.java": "src\\dev\\home\\CupMr.java", "status.json": "status.json", "espresso.svg": "espresso.svg", "run.sh": "run.sh" };
+    const DOC_OF = { "invite.java": "invite", "cupmr.java": "cup", "status.json": "json", "espresso.svg": "svg" };
+    const fileKey = (arg = "") => {
+      const base = arg.replace(/^["']|["']$/g, "").split(/[\\/]/).pop().toLowerCase();
+      return FILE_PATHS[base] ? base : null;
+    };
+    const docLines = (ed) => $$(".line", ed).map((ln) => ln.lastElementChild.textContent);
+    const hist = [];
+    let histAt = 0;
+    const SHELL = {
+      help: () => [
+        "Commands:",
+        "  ls, dir           list files",
+        "  type <file>       print a file",
+        "  code <file>       open a file",
+        "  java Invite.java  run it (opens Discord)",
+        "  join              same, fewer letters",
+        "  git status, log   what's changed",
+        "  copy              copy the invite link",
+        "  whoami  date  history  cls  exit",
+      ],
+      ls: () => [
+        "",
+        "    Directory: C:\\Users\\squad\\cup",
+        "",
+        "Mode     Name",
+        "----     ----",
+        "d----    .github",
+        "d----    backend",
+        "d----    src",
+        "-a---    espresso.svg",
+        "-a---    index.html",
+        "-a---    run.sh",
+        "-a---    status.json",
+        "",
+      ],
+      cat: (a) => {
+        const k = fileKey(a);
+        if (!a) return err("Get-Content: Supply a file name, for example: type Invite.java");
+        if (!k) return err(`Get-Content: Cannot find path 'C:\\Users\\squad\\cup\\${a}' because it does not exist.`);
+        if (k === "invite.java") return docLines($("#docInvite"));
+        if (k === "cupmr.java") return docLines($("#docCup"));
+        if (k === "status.json") return docLines($("#docJson"));
+        if (k === "espresso.svg") return ["<svg …> a very good espresso </svg>", "(It's a picture. Try: code espresso.svg)"];
+        return ["#!/usr/bin/env bash", "# Local preview: fetch live Discord counts with the Java backend, then serve the site.", "java backend/StatusFetcher.java \"$INVITE_CODE\" status.json", "jwebserver --port 8000"];
+      },
+      code: (a) => {
+        const k = fileKey(a);
+        if (!k) return a ? err(`code: '${a}' isn't in this workspace. Try ls.`) : ["Usage: code <file>"];
+        if (k === "run.sh") return ["run.sh is what's running this terminal. It's fine where it is."];
+        DOC_OF[k] === "svg" ? reveal("svg") : revealFocus(DOC_OF[k]);
+        return [];
+      },
+      java: (a) => {
+        if (!/invite/i.test(a)) return err(`Error: Could not find or load main class ${a || "(none)"}. Try: java Invite.java`);
+        join();
+        return [`joining ${$("#zoneChan").textContent}…`, "Discord opened in a new tab. See you in there, Cup Mr."];
+      },
+      join: () => SHELL.java("Invite.java"),
+      git: (a) => {
+        const sub = a.split(/\s+/)[0];
+        if (sub === "status") {
+          const n = +$("#scmCount").textContent || 0;
+          return n
+            ? ["On branch main", "Changes not staged for commit:", ...$$("#scmList li").map((li) => "        modified:   " + li.textContent.replace(/\s*M$/, "").replace(/\s+/g, " ").trim()), "", "no changes added to commit (use \"git commit -am\")"]
+            : ["On branch main", "nothing to commit, working tree clean", "(Cup Mr. still isn't in voice, though.)"];
+        }
+        if (sub === "log") return ["a1c3f00 (HEAD -> main) save Cup Mr. a seat", "7e2d9b1 warm up the seat", "3b0e44c invite the squad", "0000001 initial commit: the squad needs a fifth"];
+        if (sub === "branch") return ["* main"];
+        if (sub === "commit") {
+          const m = a.match(/-a?m\s+["']?([^"']+)["']?/);
+          if (!m) return ["Aborting commit due to empty commit message. Try: git commit -m \"hop in\""];
+          $("#scmMsg").value = m[1];
+          return commit(true);
+        }
+        if (sub === "push") return ["Everything up-to-date. The only thing missing is you."];
+        return ["usage: git status | log | branch | commit -m \"msg\" | push"];
+      },
+      copy: () => { copyInvite(); return [inviteUrl()]; },
+      whoami: () => ["squad\\cup-mr  (not in voice yet)"],
+      date: () => [new Date().toLocaleString("en-US", { dateStyle: "full", timeStyle: "medium" })],
+      pwd: () => ["", "Path", "----", "C:\\Users\\squad\\cup", ""],
+      cd: (a) => [!a || a === "." ? "C:\\Users\\squad\\cup" : "You're already where the party is."],
+      echo: (a) => [a.replace(/^["']|["']$/g, "")],
+      history: () => hist.map((h, i) => `  ${String(i + 1).padStart(3)}  ${h}`),
+      cls: () => { termClear(); return null; },
+      ping: (a) => /cup|bazic|beef/i.test(a || "")
+        ? [`Pinging ${a}…`, "Request timed out.", "Request timed out.", "Reply from voice chat: we're still waiting."]
+        : [`Pinging ${a || "localhost"}… Reply: time<1ms`],
+      beg: () => [order[T.i++ % order.length]],
+      sudo: () => err("sudo: this is Windows. Try asking nicely: join"),
+      exit: () => { termKill(); return null; },
+    };
+    Object.assign(SHELL, {
+      dir: SHELL.ls, "get-childitem": SHELL.ls, type: SHELL.cat, "get-content": SHELL.cat, gc: SHELL.cat,
+      clear: SHELL.cls, "clear-host": SHELL.cls, "get-date": SHELL.date, "./run.sh": SHELL.join, run: SHELL.join, start: SHELL.join,
+    });
+    function err(msg) { return [{ err: msg }]; }
+    function termExec(line) {
+      termPrint(PROMPT + esc(line), true);
+      const cmd = line.trim();
+      if (!cmd) return;
+      if (hist[hist.length - 1] !== cmd) hist.push(cmd);
+      histAt = hist.length;
+      const [, name, rest = ""] = cmd.match(/^(\S+)\s*(.*)$/);
+      const fn = SHELL[name.toLowerCase()];
+      const out = fn ? fn(rest.trim()) : err(`${name}: The term '${name}' is not recognized as a name of a cmdlet, function, script file, or executable program.\nCheck the spelling of the name, or type help for what this one knows.`);
+      (out || []).forEach((o) => termPrint(typeof o === "string"
+        ? (name.toLowerCase() === "beg" ? `<span class="out">&gt;</span> ${highlight(o)}` : `<span class="out">${esc(o)}</span>`)
+        : `<span class="err">${esc(o.err)}</span>`, true));
+    }
+    function termLive() {
+      if (!T.alive) termStart();
+      if (!T.live) {
+        clearInterval(T.timer);
+        T.live = true;
+        termPrint('<span class="out">^C</span>', true);
+        termPrint('<span class="hi">Stream stopped. Type help to see what this terminal can do.</span>', true);
+      }
+      tin.focus({ preventScroll: true });
+    }
+    function termClear() {
+      showPanel("term");
+      caret.remove();
+      pline.remove();
+      T.el.textContent = "";
+      T.el.append(T.live ? pline : caret);
+      if (T.live) tin.focus();
+    }
+    T.el.addEventListener("click", () => { if (!getSelection().toString()) termLive(); });
+    T.el.tabIndex = 0;
+    T.el.addEventListener("keydown", (e) => {
+      if (e.target !== T.el) return;
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { termLive(); }
+      else if (e.key === "Enter") { e.preventDefault(); termLive(); }
+    });
+    function complete(v) {
+      const m = v.match(/^(\S*)(\s+)?(.*)$/);
+      const pool = m[2] ? ["Invite.java", "CupMr.java", "status.json", "espresso.svg", "run.sh"] : Object.keys(SHELL);
+      const word = m[2] ? m[3] : m[1];
+      const hits = pool.filter((w) => w.toLowerCase().startsWith(word.toLowerCase()));
+      if (hits.length === 1) return (m[2] ? m[1] + " " : "") + hits[0] + (m[2] ? "" : " ");
+      if (hits.length > 1) termPrint(`<span class="out">${esc(hits.join("   "))}</span>`, true);
+      return v;
+    }
+    tin.addEventListener("keydown", (e) => {
+      const c = e.ctrlKey || e.metaKey;
+      if (e.key === "Enter") { e.preventDefault(); const v = tin.value; tin.value = ""; termExec(v); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); if (histAt > 0) tin.value = hist[--histAt]; }
+      else if (e.key === "ArrowDown") { e.preventDefault(); histAt = Math.min(hist.length, histAt + 1); tin.value = hist[histAt] || ""; }
+      else if (e.key === "Tab") { e.preventDefault(); tin.value = complete(tin.value); }
+      else if (c && e.key.toLowerCase() === "c" && !tin.value.slice(tin.selectionStart, tin.selectionEnd)) { e.preventDefault(); termPrint(PROMPT + esc(tin.value) + '<span class="out">^C</span>', true); tin.value = ""; }
+      else if (c && e.key.toLowerCase() === "l") { e.preventDefault(); termClear(); }
+      else if (e.key === "Escape") { tin.blur(); }
+    });
+
+    // ---------- find widget: Ctrl+F, Enter / F3 for next ----------
+    let findEl = null;
+    const find = { ranges: [], at: -1, ed: null };
+    const canHighlight = typeof Highlight === "function" && CSS.highlights;
+    function findOpen() {
+      if (active.hidden || !active.isConnected) { if (!curDoc) return toast("Open a file first, then press Ctrl+F.", { icon: "info" }); }
+      closeMenu();
+      const sel = getSelection().toString().trim();
+      if (!findEl) {
+        findEl = document.createElement("div");
+        findEl.className = "find";
+        findEl.setAttribute("role", "search");
+        findEl.innerHTML = `<input type="text" placeholder="Find" aria-label="Find" spellcheck="false"><output aria-live="polite"></output>
+          <button data-f="-1" title="Previous Match (Shift+Enter)" aria-label="Previous Match"><i class="codicon codicon-arrow-up"></i></button>
+          <button data-f="1" title="Next Match (Enter)" aria-label="Next Match"><i class="codicon codicon-arrow-down"></i></button>
+          <button data-f="x" title="Close (Escape)" aria-label="Close"><i class="codicon codicon-close"></i></button>`;
+        document.body.append(findEl);
+        const input = findEl.firstElementChild;
+        input.addEventListener("input", () => findRun(input.value));
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === "F3") { e.preventDefault(); findStep(e.shiftKey ? -1 : 1); }
+          else if (e.key === "Escape") { e.preventDefault(); findClose(); }
+        });
+        $$("button", findEl).forEach((b) => b.addEventListener("click", () => (b.dataset.f === "x" ? findClose() : findStep(+b.dataset.f))));
+      }
+      placeFind();
+      const input = findEl.firstElementChild;
+      if (sel && !sel.includes("\n") && sel.length < 80) input.value = sel;
+      input.focus();
+      input.select();
+      findRun(input.value);
+    }
+    function placeFind() {
+      if (!findEl) return;
+      const r = active.getBoundingClientRect();
+      findEl.style.top = r.top + "px";
+      findEl.style.right = Math.max(4, innerWidth - r.right + 14) + "px";
+    }
+    function findRun(q) {
+      find.ed = active;
+      find.ranges = [];
+      find.at = -1;
+      if (q) {
+        const needle = q.toLowerCase();
+        $$(".line > .code", active).forEach((code) => {
+          const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+          const nodes = [];
+          let text = "";
+          for (let n; (n = walker.nextNode());) { nodes.push([n, text.length]); text += n.data; }
+          const hay = text.toLowerCase();
+          for (let i = hay.indexOf(needle); i !== -1; i = hay.indexOf(needle, i + needle.length)) {
+            const at = (pos) => { const k = nodes.findLastIndex(([, o]) => o <= pos); return [nodes[k][0], pos - nodes[k][1]]; };
+            const r = document.createRange();
+            const [sn, so] = at(i), [en, eo] = at(i + needle.length - 1);
+            r.setStart(sn, so);
+            r.setEnd(en, eo + 1);
+            find.ranges.push(r);
+          }
+        });
+      }
+      // start at the first match at or after the cursor, like the real thing
+      const cur = +active.dataset.cursor || 0, lines = $$(".line", active);
+      find.at = find.ranges.length ? Math.max(0, find.ranges.findIndex((r) => lines.indexOf(r.startContainer.parentElement.closest(".line")) >= cur)) : -1;
+      findPaint();
+    }
+    function findStep(dir) {
+      if (!findEl) return findOpen();
+      if (find.ed !== active) findRun(findEl.firstElementChild.value);
+      if (!find.ranges.length) return;
+      find.at = (find.at + dir + find.ranges.length) % find.ranges.length;
+      findPaint();
+    }
+    function findPaint() {
+      const out = $("output", findEl), n = find.ranges.length, q = findEl.firstElementChild.value;
+      out.textContent = !q ? "No results" : n ? `${find.at + 1} of ${n}` : "No results";
+      out.classList.toggle("none", !!q && !n);
+      $$("button[data-f='1'], button[data-f='-1']", findEl).forEach((b) => (b.disabled = !n));
+      if (canHighlight) {
+        CSS.highlights.set("find", new Highlight(...find.ranges));
+        CSS.highlights.set("find-cur", new Highlight(...(n ? [find.ranges[find.at]] : [])));
+      }
+      if (n) {
+        const r = find.ranges[find.at], ln = r.startContainer.parentElement.closest(".line");
+        moveTo(find.ed, $$(".line", find.ed).indexOf(ln));
+        const box = r.getBoundingClientRect(), ed = find.ed.getBoundingClientRect();
+        if (box.top < ed.top + 40 || box.bottom > ed.bottom - 20) find.ed.scrollTop += box.top - ed.top - ed.height / 3;
+      }
+    }
+    function findClose() {
+      if (!findEl) return;
+      findEl.remove();
+      findEl = null;
+      if (canHighlight) { CSS.highlights.delete("find"); CSS.highlights.delete("find-cur"); }
+      active.focus({ preventScroll: true });
+    }
+    addEventListener("resize", placeFind);
+    new ResizeObserver(placeFind).observe(wb);
+
+    // ---------- right-click menus: editor, tabs, explorer, terminal ----------
+    const PATH_OF = { invite: "src\\dev\\home\\Invite.java", cup: "src\\dev\\home\\CupMr.java", json: "status.json", svg: "espresso.svg", term: "run.sh" };
+    const ROOT = "C:\\Users\\squad\\cup\\";
+    function copyLine() {
+      const ln = $$(".line", active)[+active.dataset.cursor || 0];
+      copyText(ln.lastElementChild.textContent.trim(), "Line copied to the clipboard.");
+    }
+    const pathItems = (doc) => [
+      { label: "Copy Path", run: () => copyText(ROOT + PATH_OF[doc], "Path copied to the clipboard.") },
+      { label: "Copy Relative Path", run: () => copyText(PATH_OF[doc], "Relative path copied to the clipboard.") },
+    ];
+    function ctxAt(e, items) {
+      e.preventDefault();
+      closeMenu();
+      showMenu(e.currentTarget, items, { x: e.clientX, y: e.clientY });
+    }
+    editors.forEach((ed) => ed.addEventListener("contextmenu", (e) => {
+      if (e.target.closest("a, .zone")) return; // leave the real link's own menu alone
+      const ln = e.target.closest(".line");
+      if (ln) { ed.dataset.cursor = $$(".line", ed).indexOf(ln); activate(ed); }
+      const sel = getSelection().toString();
+      const java = ed.id !== "docJson";
+      ctxAt(e, [
+        { label: "Run Invite.java", key: "F5", run: () => runInvite(false) },
+        "-",
+        { label: "Copy", key: "Ctrl+C", disabled: !sel, run: () => copyText(sel, "Copied to the clipboard.") },
+        { label: "Copy Line", run: copyLine },
+        { label: "Copy Invite Link", run: copyInvite },
+        "-",
+        { label: "Find", key: "Ctrl+F", run: findOpen },
+        { label: "Go to Line/Column…", key: "Ctrl+G", run: () => palette(":") },
+        { label: "Go to Symbol…", disabled: !java, run: () => { if ($("#outline").hidden) $("[data-sect='outline']")?.click(); showView("explorer", false); drawOutline(); } },
+        "-",
+        { label: "Command Palette…", key: "Ctrl+Shift+P", run: () => palette(">") },
+      ]);
+    }));
+    $$("#paneL .tab[data-doc]").forEach((t) => t.addEventListener("contextmenu", (e) => {
+      const doc = t.dataset.doc, others = [...openDocs].filter((d) => d !== doc && (d === "invite" || d === "cup"));
+      ctxAt(e, [
+        { label: "Close", run: () => closeDoc(doc) },
+        { label: "Close Others", disabled: !others.length, run: () => others.forEach(closeDoc) },
+        { label: "Close All", run: () => [...openDocs].filter((d) => d === "invite" || d === "cup").forEach(closeDoc) },
+        "-",
+        ...pathItems(doc),
+        "-",
+        { label: "Reveal in Explorer View", disabled: mode === "phone", run: () => { showView("explorer", false); $(`#tree [data-open="${doc}"]`)?.focus(); } },
+      ]);
+    }));
+    [["#subSvg", "svg"], ["#subJson", "json"]].forEach(([id, doc]) => $(`${id} .tab`)?.addEventListener("contextmenu", (e) => ctxAt(e, [
+      { label: "Close", run: () => closeSub(doc) },
+      "-",
+      ...pathItems(doc),
+    ])));
+    $$("#tree [data-open]").forEach((b) => b.addEventListener("contextmenu", (e) => {
+      const doc = b.dataset.open;
+      ctxAt(e, [
+        { label: "Open", run: () => b.click() },
+        { label: "Print in Terminal", run: () => { showPanel("term"); termLive(); termExec(`type ${PATH_OF[doc]}`); } },
+        "-",
+        ...pathItems(doc),
+      ]);
+    }));
+    T.el.addEventListener("contextmenu", (e) => {
+      const sel = getSelection().toString();
+      ctxAt(e, [
+        { label: "Copy", disabled: !sel, run: () => copyText(sel, "Copied to the clipboard.") },
+        { label: "Clear Terminal", run: termClear },
+        "-",
+        { label: "Split Terminal", disabled: mode === "phone", run: splitTerminal },
+        { label: "Kill Terminal", run: termKill },
+      ]);
+    });
+
+    // ---------- minimap: click or drag to scroll, slider shows the view ----------
+    {
+      const mm = $("#minimap"), ed = $("#docInvite");
+      const slider = document.createElement("div");
+      slider.className = "slider";
+      mm.append(slider);
+      const sync = () => {
+        const h = mm.offsetHeight, total = ed.scrollHeight;
+        if (!total || !h) return;
+        slider.style.top = (ed.scrollTop / total) * h + "px";
+        slider.style.height = Math.max(12, (ed.clientHeight / total) * h) + "px";
+      };
+      const jump = (e) => {
+        const r = mm.getBoundingClientRect();
+        const f = clamp((e.clientY - r.top) / r.height, 0, 1);
+        ed.scrollTop = f * ed.scrollHeight - ed.clientHeight / 2;
+        const lines = $$(".line", ed);
+        ed.dataset.cursor = clamp(Math.round(f * (lines.length - 1)), 0, lines.length - 1);
+        activate(ed);
+      };
+      ed.addEventListener("scroll", sync, { passive: true });
+      new ResizeObserver(sync).observe(ed);
+      mm.addEventListener("pointerdown", (e) => { e.preventDefault(); mm.setPointerCapture(e.pointerId); jump(e); });
+      mm.addEventListener("pointermove", (e) => { if (mm.hasPointerCapture(e.pointerId)) jump(e); });
+      sync();
+    }
+
+    // ---------- keyboard shortcuts ----------
+    document.addEventListener("keydown", (e) => {
+      if (e.defaultPrevented) return;
+      const c = e.ctrlKey || e.metaKey, s = e.shiftKey, k = e.key.toLowerCase();
+      const typing = e.target.closest?.("input, textarea");
+      const always = k === "f1" || (c && s && k === "p");
+      if (typing && !always) return;
+      const fn =
+        always ? () => palette(">") :
+        c && !s && k === "p" ? () => palette() :
+        c && !s && k === "g" ? () => palette(":") :
+        c && !s && k === "f" ? findOpen :
+        k === "f3" && !c ? () => findStep(s ? -1 : 1) :
+        k === "escape" && findEl ? findClose :
+        c && !s && k === "b" ? toggleSide :
+        c && !s && k === "j" ? () => togglePanel() :
+        c && (k === "`" || k === "~") ? (s ? newTerminal : () => (layout.panelOpen && curPv === "term" ? togglePanel(false) : showPanel("term"))) :
+        c && s && k === "f" ? () => showView("search", false) :
+        c && s && k === "e" ? () => showView("explorer", false) :
+        c && s && k === "g" ? () => showView("scm", false) :
+        c && s && k === "d" ? () => showView("run", false) :
+        c && s && k === "x" ? () => showView("ext", false) :
+        c && s && k === "m" ? () => showPanel("problems") :
+        k === "f5" && !c && !s ? () => runInvite(true) :
+        null;
+      if (!fn) return;
+      e.preventDefault();
+      fn();
+    });
   </script>
 </body>
 </html>
