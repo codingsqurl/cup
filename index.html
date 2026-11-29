@@ -901,7 +901,7 @@
     <main class="pane" id="paneL">
       <div class="tabs" role="tablist" aria-label="Editor group 1">
         <button class="tab" role="tab" data-doc="invite" aria-selected="true"><i class="codicon codicon-file-code fi-java"></i> Invite.java <i class="codicon codicon-close" data-close="invite" title="Close"></i></button>
-        <button class="tab" role="tab" data-doc="cup" aria-selected="false"><i class="codicon codicon-file-code fi-java"></i> CupMr.java <i class="codicon codicon-close" data-close="cup" title="Close"></i></button>
+        <button class="tab" role="tab" data-doc="cup" aria-selected="false" hidden><i class="codicon codicon-file-code fi-java"></i> CupMr.java <i class="codicon codicon-close" data-close="cup" title="Close"></i></button>
         <span class="grow"></span>
       </div>
       <div class="crumbs" id="crumbs" aria-hidden="true">src <i class="codicon codicon-chevron-right"></i> dev <i class="codicon codicon-chevron-right"></i> home <i class="codicon codicon-chevron-right"></i> <span id="crumbFile">Invite.java</span> <i class="codicon codicon-chevron-right"></i> <i class="codicon codicon-symbol-method"></i> <span id="crumbSym">main</span></div>
@@ -961,7 +961,7 @@
 
     <!-- editor group 2: image preview over status.json -->
     <div id="paneR">
-      <section class="pane" id="subSvg" aria-label="espresso.svg">
+      <section class="pane" id="subSvg" aria-label="espresso.svg" hidden>
         <div class="tabs">
           <span class="tab" aria-selected="true"><i class="codicon codicon-file-media fi-svg"></i> espresso.svg <i class="codicon codicon-close" data-close="svg" role="button" tabindex="0" aria-label="Close espresso.svg" title="Close"></i></span>
           <span class="grow"></span>
@@ -1035,7 +1035,7 @@
           <span class="preview-meta" aria-hidden="true">200 × 170 · freshly pulled</span>
         </div>
       </section>
-      <section class="pane" id="subJson" aria-label="status.json">
+      <section class="pane" id="subJson" aria-label="status.json" hidden>
         <div class="tabs">
           <span class="tab" aria-selected="true"><i class="codicon codicon-json fi-json"></i> status.json <i class="codicon codicon-close" data-close="json" role="button" tabindex="0" aria-label="Close status.json" title="Close"></i></span>
           <span class="grow"></span>
@@ -1260,7 +1260,8 @@
 
     // ---------- open files (group tabs, explorer, phone tabs) ----------
     // (named reveal, not open: a global function called open would replace window.open)
-    const openDocs = new Set(["invite", "cup"]);
+    // the page opens on Invite.java alone; everything else is found by exploring
+    const openDocs = new Set(["invite"]);
     let curDoc = "invite";
     function showDoc(doc) {
       openDocs.add(doc);
@@ -1343,7 +1344,7 @@
     // ---------- layout: draggable sashes, and panes that re-fit when the window resizes ----------
     // Sizes are kept as proportions (sidebar in px, like VS Code), so a resized
     // window keeps the same arrangement instead of squashing one pane.
-    const layout = { side: 240, sideOpen: true, view: "explorer", right: 0.34, rightOpen: true, panel: 0.2, panelOpen: true, panelMax: false };
+    const layout = { side: 240, sideOpen: true, view: "explorer", right: 0.34, rightOpen: false, panel: 0.2, panelOpen: false, panelMax: false };
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const modeOf = (w) => (w >= 1100 ? "desk" : w > 760 ? "tab" : "phone");
     let mode = "";
@@ -1505,7 +1506,7 @@
       termPrint(PROMPT + esc(cmd), true);
       outs.forEach((o) => termPrint(`<span class="out">${esc(o)}</span>`, true));
     }
-    termStart();
+    // (the terminal starts when its panel is first opened: showPanel calls termStart)
 
     // ---------- status.json (written by backend/StatusFetcher.java on a schedule) ----------
     // If it's missing, the page still works with the hardcoded invite link.
